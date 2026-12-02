@@ -265,3 +265,48 @@ extension CategoryMemory {
         apply(d)
     }
 }
+
+struct IncomeDTO: Codable {
+    var id: UUID
+    var householdId: UUID
+    var receivedAt: Date
+    var source: String
+    var amountFening: Int
+    var accountId: UUID?
+    var memberId: UUID?
+    var note: String
+    var deleted: Bool
+    var updatedAt: Date
+
+    enum CodingKeys: String, CodingKey {
+        case id, householdId, receivedAt, source, amountFening, accountId, memberId, note, deleted, updatedAt
+    }
+
+    func encode(to encoder: Encoder) throws {
+        var c = encoder.container(keyedBy: CodingKeys.self)
+        try c.encode(id, forKey: .id); try c.encode(householdId, forKey: .householdId)
+        try c.encode(receivedAt, forKey: .receivedAt); try c.encode(source, forKey: .source)
+        try c.encode(amountFening, forKey: .amountFening)
+        try c.encode(accountId, forKey: .accountId); try c.encode(memberId, forKey: .memberId)
+        try c.encode(note, forKey: .note); try c.encode(deleted, forKey: .deleted)
+        try c.encode(updatedAt, forKey: .updatedAt)
+    }
+}
+
+extension Income {
+    func dto(_ household: UUID) -> IncomeDTO {
+        IncomeDTO(id: id, householdId: household, receivedAt: receivedAt, source: source, amountFening: amountFening,
+                  accountId: accountID, memberId: memberID, note: note, deleted: deleted, updatedAt: updatedAt)
+    }
+
+    func apply(_ d: IncomeDTO) {
+        receivedAt = d.receivedAt; source = d.source; amountFening = d.amountFening
+        accountID = d.accountId; memberID = d.memberId; note = d.note
+        deleted = d.deleted; updatedAt = d.updatedAt; needsSync = false
+    }
+
+    convenience init(_ d: IncomeDTO) {
+        self.init(id: d.id, amountFening: d.amountFening)
+        apply(d)
+    }
+}

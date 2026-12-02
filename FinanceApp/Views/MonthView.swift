@@ -7,6 +7,8 @@ struct MonthView: View {
     private var expenses: [Expense]
     @Query(sort: \ExpenseCategory.sortOrder) private var categories: [ExpenseCategory]
     @Query(sort: \Account.sortOrder) private var accounts: [Account]
+    @Query(sort: \Member.name) private var members: [Member]
+    @Query(filter: #Predicate<Income> { !$0.deleted }) private var incomes: [Income]
 
     @State private var month = Date()
 
@@ -17,6 +19,7 @@ struct MonthView: View {
     private var spent: [UUID?: Int] { MonthStats.spentByCategory(expenses, in: month) }
     private var totalSpent: Int { spent.values.reduce(0, +) }
     private var totalBudget: Int { active.reduce(0) { $0 + $1.monthlyBudgetFening } }
+    private var monthIncome: Int { MonthStats.incomeTotal(incomes, in: month) }
 
     /// Percent change in total spend against the previous month; nil when there is nothing to compare.
     private var changeVsLastMonth: Int? {
@@ -37,6 +40,7 @@ struct MonthView: View {
                 VStack(spacing: 16) {
                     monthSwitcher
                     summary
+                    whoCard
                     dailyChart
                     accountsCard
                     ForEach(CategoryGroup.allCases, id: \.self) { group in groupCard(group) }
@@ -82,6 +86,16 @@ struct MonthView: View {
                 Text("\(change >= 0 ? "+" : "")\(change)% vs \(cal.date(byAdding: .month, value: -1, to: month)!.formatted(.dateTime.month(.wide)))")
                     .font(.footnote).foregroundStyle(change > 0 ? Color.orange : Color.green)
             }
+            if monthIncome > 0 {
+                let net = monthIncome - totalSpent
+                HStack {
+                    Text("Income \(Money.format(fening: monthIncome))").foregroundStyle(Color.green)
+                    Spacer()
+                    Text("\(net >= 0 ? "Left" : "Over by") \(Money.format(fening: abs(net)))")
+                        .foregroundStyle(net >= 0 ? Color.secondary : Color.red)
+                }
+                .font(.footnote.weight(.medium))
+            }
             if totalBudget > 0 {
                 BudgetBar(progress: Double(totalSpent) / Double(totalBudget))
                 HStack {
@@ -99,6 +113,51 @@ struct MonthView: View {
             }
         }
         .card()
+    }
+
+    /// Who spent what this month. Shown once the household has more than one member.
+    @ViewBuilder
+    private var whoCard: some View {
+        let spentBy = MonthStats.spentByMember(expenses, in: month)
+        let earnedBy = MonthStats.incomeByMember(incomes, in: month)
+        let rows = whoRows(spentBy: spentBy, earnedBy: earnedBy)
+        if members.count > 1, totalSpent > 0 {
+            VStack(alignment: .leading, spacing: 12) {
+                Text("Who spent what").font(.subheadline).foregroundStyle(.secondary)
+                ForEach(rows) { r in
+                    VStack(alignment: .leading, spacing: 4) {
+                        HStack {
+                            Label(r.name, systemImage: "person.fill")
+                            Spacer()
+                            Text(Money.format(fening: r.spent)).monospacedDigit().font(.body.weight(.medium))
+                        }
+                        BudgetBar(progress: totalSpent > 0 ? Double(r.spent) / Double(totalSpent) : 0, tint: .teal)
+                        HStack {
+                            Text("\(totalSpent > 0 ? Int((Double(r.spent) / Double(totalSpent) * 100).rounded()) : 0)% of spending")
+                            if r.earned > 0 { Spacer(); Text("Earned \(Money.format(fening: r.earned))").foregroundStyle(Color.green) }
+                        }
+                        .font(.caption).foregroundStyle(.secondary)
+                    }
+                }
+            }
+            .card()
+        }
+    }
+
+    private struct WhoRow: Identifiable {
+        let id: String
+        let name: String
+        let spent: Int
+        let earned: Int
+    }
+
+    private func whoRows(spentBy: [UUID?: Int], earnedBy: [UUID?: Int]) -> [WhoRow] {
+        var rows = members.map { m in
+            WhoRow(id: m.id.uuidString, name: m.name, spent: spentBy[m.id] ?? 0, earned: earnedBy[m.id] ?? 0)
+        }
+        let unassigned = spentBy[Optional<UUID>.none] ?? 0
+        if unassigned > 0 { rows.append(WhoRow(id: "unassigned", name: "Unassigned", spent: unassigned, earned: 0)) }
+        return rows
     }
 
     private var dailyChart: some View {
@@ -123,7 +182,7 @@ struct MonthView: View {
             VStack(alignment: .leading, spacing: 12) {
                 Text("Accounts").font(.subheadline).foregroundStyle(.secondary)
                 ForEach(accounts) { a in
-                    let bal = MonthStats.balance(of: a, expenses: expenses)
+                    let bal = MonthStats.balance(of: a, expenses: expenses, incomes: incomes)
                     VStack(alignment: .leading, spacing: 4) {
                         HStack {
                             Label(a.name, systemImage: a.type == .cash ? "banknote" : "creditcard")
@@ -206,6 +265,7 @@ struct CategoryEntriesView: View {
     private var expenses: [Expense]
     @Query(sort: \ExpenseCategory.sortOrder) private var categories: [ExpenseCategory]
     @Query(sort: \Account.sortOrder) private var accounts: [Account]
+    @Query(sort: \Member.name) private var members: [Member]
     @State private var editing: Expense?
 
     private var entries: [Expense] {
@@ -219,7 +279,7 @@ struct CategoryEntriesView: View {
                                        description: Text("Nothing in \(category.name) this month."))
             }
             ForEach(entries) { e in
-                ExpenseRow(expense: e, categories: categories, accounts: accounts)
+                ExpenseRow(expense: e, categories: categories, accounts: accounts, members: members)
                     .contentShape(Rectangle())
                     .onTapGesture { editing = e }
                     .swipeActions {

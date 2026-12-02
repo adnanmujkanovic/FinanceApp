@@ -177,3 +177,55 @@ final class SyncCodingTests: XCTestCase {
         XCTAssertEqual(back.updatedAt.timeIntervalSince1970, e.updatedAt.timeIntervalSince1970, accuracy: 0.002)
     }
 }
+
+final class IncomeAndMemberStatsTests: XCTestCase {
+    func testBalanceIncludesIncomeAndIgnoresDeleted() {
+        let acc = Account(name: "Intesa", type: .current, openingBalanceFening: 10_000)
+        let spend = Expense(item: "x", amountFening: 2_500, accountID: acc.id)
+        let salary = Income(amountFening: 150_000, accountID: acc.id)
+        let gone = Income(amountFening: 99_999, accountID: acc.id)
+        gone.deleted = true
+        let other = Income(amountFening: 77_777, accountID: UUID())
+        XCTAssertEqual(MonthStats.balance(of: acc, expenses: [spend], incomes: [salary, gone, other]), 157_500)
+        XCTAssertEqual(MonthStats.balance(of: acc, expenses: [spend]), 7_500)
+    }
+
+    func testIncomeTotalOnlyCountsTheMonth() {
+        let dec = Income(receivedAt: date(2026, 12, 1), amountFening: 100_000)
+        let nov = Income(receivedAt: date(2026, 11, 30), amountFening: 50_000)
+        XCTAssertEqual(MonthStats.incomeTotal([dec, nov], in: date(2026, 12, 15), calendar: sarajevo), 100_000)
+    }
+
+    func testSpentAndIncomeByMember() {
+        let adnan = UUID(), wife = UUID()
+        let list = [
+            Expense(occurredAt: date(2026, 12, 2), item: "a", amountFening: 1_000, memberID: adnan),
+            Expense(occurredAt: date(2026, 12, 3), item: "b", amountFening: 500, memberID: wife),
+            Expense(occurredAt: date(2026, 12, 4), item: "c", amountFening: 250, memberID: adnan),
+            Expense(occurredAt: date(2026, 12, 4), item: "d", amountFening: 75),
+            Expense(occurredAt: date(2026, 11, 4), item: "old", amountFening: 9_999, memberID: wife),
+        ]
+        let spent = MonthStats.spentByMember(list, in: date(2026, 12, 10), calendar: sarajevo)
+        XCTAssertEqual(spent[adnan], 1_250)
+        XCTAssertEqual(spent[wife], 500)
+        XCTAssertEqual(spent[Optional<UUID>.none], 75)
+
+        let earned = MonthStats.incomeByMember(
+            [Income(receivedAt: date(2026, 12, 1), amountFening: 200_000, memberID: adnan),
+             Income(receivedAt: date(2026, 12, 5), amountFening: 150_000, memberID: wife)],
+            in: date(2026, 12, 10), calendar: sarajevo)
+        XCTAssertEqual(earned[adnan], 200_000)
+        XCTAssertEqual(earned[wife], 150_000)
+    }
+
+    func testIncomeDTOEncodesNullsAndRoundTrips() throws {
+        let inc = Income(source: "Salary", amountFening: 150_000)
+        let hid = UUID()
+        let json = String(data: try SyncCoding.encoder.encode(inc.dto(hid)), encoding: .utf8)!
+        XCTAssertTrue(json.contains("\"account_id\":null"), json)
+        XCTAssertTrue(json.contains("\"received_at\""), json)
+        let back = try SyncCoding.decoder.decode(IncomeDTO.self, from: Data(json.utf8))
+        XCTAssertEqual(back.amountFening, 150_000)
+        XCTAssertEqual(back.householdId, hid)
+    }
+}

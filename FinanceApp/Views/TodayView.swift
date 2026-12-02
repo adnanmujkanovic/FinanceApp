@@ -10,6 +10,7 @@ struct TodayView: View {
     private var expenses: [Expense]
     @Query(sort: \ExpenseCategory.sortOrder) private var categories: [ExpenseCategory]
     @Query(sort: \Account.sortOrder) private var accounts: [Account]
+    @Query(sort: \Member.name) private var members: [Member]
     @Query(filter: #Predicate<PlannedPayment> { $0.active }, sort: \PlannedPayment.dayOfMonth)
     private var bills: [PlannedPayment]
 
@@ -81,7 +82,7 @@ struct TodayView: View {
                         .listRowBackground(Color.clear)
                     }
                     ForEach(todays) { e in
-                        ExpenseRow(expense: e, categories: categories, accounts: accounts)
+                        ExpenseRow(expense: e, categories: categories, accounts: accounts, members: members)
                             .contentShape(Rectangle())
                             .onTapGesture { editing = e }
                             .swipeActions(edge: .trailing) {

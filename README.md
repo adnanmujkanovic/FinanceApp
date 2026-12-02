@@ -27,7 +27,8 @@ Details, competitor comparison and known gaps: [docs/REVIEW.md](docs/REVIEW.md).
   month, account balances with BBI overdraft usage.
 - **Budget:** category budgets, savings pots with funding, planned payments (rent, utilities, phone) with reminders and "Mark paid".
 - **Entries:** search by item, category, label or amount; filters; bulk re-categorize; swipe edit/delete; recently deleted; CSV export.
-- **Household:** Sign in with Apple, invite code for the partner, member recorded on every entry, last-write-wins sync per row.
+- **Household:** Sign in with Apple, invite code for the partner, last-write-wins sync per row. Each entry shows who logged it, Entries can filter by person, and Month has a "Who spent what" split.
+- **Income:** log salary or other money in (Budget tab); it adds to the account balance and shows income vs spent on Month.
 - **Also:** budget nudges at 80% and 100%, optional Face ID lock, iPad sidebar layout, dark mode.
 
 ## Layout
@@ -41,7 +42,7 @@ FinanceApp/                  App target
   Views/  Sync/  Services/  Data/Seeder.swift  AppShortcuts.swift
 FinanceWidgets/              Widget extension: home, lock screen, Control
 FinanceAppTests/             Unit tests (written, not yet run)
-supabase/migrations/         0001 schema, 0002 sync + planning
+supabase/migrations/         0001 schema, 0002 sync + planning, 0003 income
 supabase/functions/categorize/
 supabase/tests/              Postgres behaviour tests
 scripts/mirror_csv.py        Database -> expenses/expenses.csv

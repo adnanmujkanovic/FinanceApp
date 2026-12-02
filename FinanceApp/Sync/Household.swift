@@ -118,6 +118,18 @@ extension SyncEngine {
             }
             if changed { ExpenseStore.touch(e) }
         }
+        for i in (try? context.fetch(FetchDescriptor<Income>())) ?? [] {
+            var changed = false
+            if let old = i.accountID, !validAccounts.contains(old) {
+                i.accountID = remap.accountNames[old].flatMap { accByName[$0] }
+                changed = true
+            }
+            if let memberID, i.memberID != memberID {
+                i.memberID = memberID
+                changed = true
+            }
+            if changed { i.updatedAt = .now; i.needsSync = true }
+        }
         Seeder.seedKeywordRules(in: context)
         try? context.save()
     }

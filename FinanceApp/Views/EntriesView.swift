@@ -77,7 +77,7 @@ struct EntriesView: View {
                 ForEach(days, id: \.day) { group in
                     Section {
                         ForEach(group.entries) { e in
-                            ExpenseRow(expense: e, categories: categories, accounts: accounts)
+                            ExpenseRow(expense: e, categories: categories, accounts: accounts, members: members)
                                 .tag(e.id)
                                 .contentShape(Rectangle())
                                 .onTapGesture { if editMode == .inactive { editing = e } }

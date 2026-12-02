@@ -13,6 +13,7 @@ turn on family sync, Claude categorization and chat access.
 2. Apply the migrations in order, from the SQL editor or `supabase db push`:
    - `supabase/migrations/0001_init.sql`
    - `supabase/migrations/0002_sync_and_planning.sql`
+   - `supabase/migrations/0003_income.sql`
 3. Optional check: `supabase/tests/00_auth_stub.sql` and `01_behaviour.sql` exercise row-level
    security, the household invite flow, newest-wins conflicts and the CSV view. They are written for a
    scratch Postgres (they create fake `auth` objects), so **do not run them on the real project**.

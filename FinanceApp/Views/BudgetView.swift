@@ -31,12 +31,17 @@ struct BudgetView: View {
     @Query(filter: #Predicate<Pot> { !$0.archived }, sort: \Pot.name) private var pots: [Pot]
     @Query(sort: \PlannedPayment.dayOfMonth) private var bills: [PlannedPayment]
     @Query(filter: #Predicate<Expense> { !$0.deleted }) private var expenses: [Expense]
+    @Query(filter: #Predicate<Income> { !$0.deleted }, sort: \Income.receivedAt, order: .reverse)
+    private var incomes: [Income]
+    @Query(sort: \Member.name) private var members: [Member]
 
     @State private var editingPot: Pot?
     @State private var fundingPot: Pot?
     @State private var addingPot = false
     @State private var editingBill: PlannedPayment?
     @State private var addingBill = false
+    @State private var editingIncome: Income?
+    @State private var addingIncome = false
 
     private var active: [ExpenseCategory] { categories.filter { !$0.archived } }
     private var total: Int { active.reduce(0) { $0 + $1.monthlyBudgetFening } }
@@ -44,6 +49,8 @@ struct BudgetView: View {
     var body: some View {
         NavigationStack {
             Form {
+                incomeSection
+
                 Section {
                     LabeledContent("Monthly budget", value: Money.format(fening: total))
                     ForEach(CategoryGroup.allCases, id: \.self) { g in
@@ -82,6 +89,8 @@ struct BudgetView: View {
             }
             .navigationTitle("Budget")
             .readableWidth(720)
+            .sheet(isPresented: $addingIncome) { IncomeEditor(income: nil) }
+            .sheet(item: $editingIncome) { IncomeEditor(income: $0) }
             .sheet(isPresented: $addingPot) { PotEditor(pot: nil) }
             .sheet(item: $editingPot) { PotEditor(pot: $0) }
             .sheet(item: $fundingPot) { FundPotSheet(pot: $0) }
@@ -90,6 +99,50 @@ struct BudgetView: View {
             .onDisappear { try? context.save(); ExpenseStore.reloadWidgets() }
         }
         .floatingAddButton()
+    }
+
+    // MARK: Income
+
+    private var incomeSection: some View {
+        let thisMonth = MonthStats.incomes(incomes, in: .now)
+        let total = thisMonth.reduce(0) { $0 + $1.amountFening }
+        return Section {
+            if thisMonth.isEmpty {
+                Text("No income logged this month").foregroundStyle(.secondary)
+            }
+            ForEach(thisMonth) { i in
+                HStack {
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text(i.source)
+                        Text(incomeSubtitle(i)).font(.caption).foregroundStyle(.secondary)
+                    }
+                    Spacer()
+                    Text("+" + Money.format(fening: i.amountFening))
+                        .monospacedDigit().foregroundStyle(Color.green)
+                }
+                .contentShape(Rectangle())
+                .onTapGesture { editingIncome = i }
+            }
+            .onDelete { idx in
+                for n in idx {
+                    thisMonth[n].deleted = true
+                    thisMonth[n].updatedAt = .now
+                    thisMonth[n].needsSync = true
+                }
+                try? context.save()
+            }
+            Button("Add income", systemImage: "plus.circle") { addingIncome = true }
+        } header: {
+            HStack { Text("Income this month"); Spacer(); if total > 0 { Text(Money.format(fening: total)).foregroundStyle(Color.green) } }
+        } footer: {
+            Text("Salary and other money in. It adds to the account's balance and shows against spending on the Month screen.")
+        }
+    }
+
+    private func incomeSubtitle(_ i: Income) -> String {
+        var parts = [i.receivedAt.formatted(.dateTime.day().month(.abbreviated))]
+        if members.count > 1, let m = members.first(where: { $0.id == i.memberID }) { parts.append(m.name) }
+        return parts.joined(separator: " · ")
     }
 
     // MARK: Pots
@@ -317,6 +370,82 @@ struct BillEditor: View {
         }
         try? context.save()
         Task { await Notifications.rescheduleBillReminders(in: context) }
+        dismiss()
+    }
+}
+
+struct IncomeEditor: View {
+    @Environment(\.modelContext) private var context
+    @Environment(\.dismiss) private var dismiss
+    @AppStorage("currentMemberID", store: AppGroup.defaults) private var currentMemberID = ""
+    @AppStorage("lastAccountID", store: AppGroup.defaults) private var lastAccountID = ""
+
+    @Query(sort: \Account.sortOrder) private var accounts: [Account]
+    @Query(sort: \Member.name) private var members: [Member]
+
+    let income: Income?
+    @State private var source = "Salary"
+    @State private var amount = 0
+    @State private var date = Date()
+    @State private var accountID: UUID?
+    @State private var memberID: UUID?
+    @State private var note = ""
+
+    var body: some View {
+        NavigationStack {
+            Form {
+                Section {
+                    TextField("Source (e.g. Salary)", text: $source)
+                    LabeledContent("Amount") { MoneyField(title: "0 KM", fening: $amount) }
+                    DatePicker("Received", selection: $date, displayedComponents: .date)
+                }
+                Section {
+                    Picker("Paid into", selection: $accountID) {
+                        Text("None").tag(UUID?.none)
+                        ForEach(accounts) { Text($0.name).tag(UUID?.some($0.id)) }
+                    }
+                    Picker("Whose", selection: $memberID) {
+                        Text("Unassigned").tag(UUID?.none)
+                        ForEach(members) { Text($0.name).tag(UUID?.some($0.id)) }
+                    }
+                    TextField("Note", text: $note)
+                } footer: {
+                    Text("Pick the account the money lands in so its balance stays right.")
+                }
+            }
+            .navigationTitle(income == nil ? "Add income" : "Edit income")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } }
+                ToolbarItem(placement: .confirmationAction) {
+                    Button("Save", action: save)
+                        .disabled(amount <= 0 || source.trimmingCharacters(in: .whitespaces).isEmpty)
+                }
+            }
+            .onAppear {
+                if let i = income {
+                    source = i.source; amount = i.amountFening; date = i.receivedAt
+                    accountID = i.accountID; memberID = i.memberID; note = i.note
+                } else {
+                    accountID = UUID(uuidString: lastAccountID) ?? accounts.first?.id
+                    memberID = UUID(uuidString: currentMemberID)
+                }
+            }
+        }
+    }
+
+    private func save() {
+        let s = source.trimmingCharacters(in: .whitespaces)
+        if let i = income {
+            i.source = s; i.amountFening = amount; i.receivedAt = date
+            i.accountID = accountID; i.memberID = memberID; i.note = note
+            i.updatedAt = .now; i.needsSync = true
+        } else {
+            context.insert(Income(receivedAt: date, source: s, amountFening: amount,
+                                  accountID: accountID, memberID: memberID, note: note))
+        }
+        try? context.save()
+        Haptics.success()
         dismiss()
     }
 }

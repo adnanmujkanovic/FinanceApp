@@ -23,10 +23,33 @@ enum MonthStats {
         return totals.enumerated().map { ($0.offset + 1, $0.element) }
     }
 
-    /// Opening balance minus everything spent from the account. An overdraft account goes negative.
-    static func balance(of account: Account, expenses: [Expense]) -> Int {
+    /// Opening balance plus income received, minus everything spent from the account.
+    /// An overdraft account goes negative.
+    static func balance(of account: Account, expenses: [Expense], incomes: [Income] = []) -> Int {
         let spent = expenses.filter { !$0.deleted && $0.accountID == account.id }.reduce(0) { $0 + $1.amountFening }
-        return account.openingBalanceFening - spent
+        let received = incomes.filter { !$0.deleted && $0.accountID == account.id }.reduce(0) { $0 + $1.amountFening }
+        return account.openingBalanceFening + received - spent
+    }
+
+    static func incomes(_ list: [Income], in month: Date, calendar: Calendar = .current) -> [Income] {
+        list.filter { !$0.deleted && calendar.isDate($0.receivedAt, equalTo: month, toGranularity: .month) }
+    }
+
+    static func incomeTotal(_ list: [Income], in month: Date, calendar: Calendar = .current) -> Int {
+        incomes(list, in: month, calendar: calendar).reduce(0) { $0 + $1.amountFening }
+    }
+
+    /// Spent per member id (nil key = entries with no member) for one month.
+    static func spentByMember(_ expenses: [Expense], in month: Date, calendar: Calendar = .current) -> [UUID?: Int] {
+        var out: [UUID?: Int] = [:]
+        for e in entries(expenses, in: month, calendar: calendar) { out[e.memberID, default: 0] += e.amountFening }
+        return out
+    }
+
+    static func incomeByMember(_ list: [Income], in month: Date, calendar: Calendar = .current) -> [UUID?: Int] {
+        var out: [UUID?: Int] = [:]
+        for i in incomes(list, in: month, calendar: calendar) { out[i.memberID, default: 0] += i.amountFening }
+        return out
     }
 
     /// 0...1+ share of the overdraft limit in use; nil when the account has no limit.

@@ -39,7 +39,7 @@ struct AccountsSettings: View {
                     }.disabled(newName.trimmingCharacters(in: .whitespaces).isEmpty)
                 }
             } footer: {
-                Text("Balances are the opening balance minus what you log against the account, so an overdraft account shows negative as you spend. Set the opening balance to today's real balance.")
+                Text("Balance = opening balance + income paid into the account − what you log against it, so an overdraft account shows negative as you spend. Set the opening balance to today's real balance, then log income from the Budget tab.")
             }
         }
         .navigationTitle("Accounts")

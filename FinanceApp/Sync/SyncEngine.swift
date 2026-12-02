@@ -114,6 +114,7 @@ final class SyncEngine {
         try await pushTable("categories", ExpenseCategory.self, context, token) { $0.dto(household) }
         try await pushTable("pots", Pot.self, context, token) { $0.dto(household) }
         try await pushTable("planned_payments", PlannedPayment.self, context, token) { $0.dto(household) }
+        try await pushTable("incomes", Income.self, context, token) { $0.dto(household) }
         try await pushTable("expenses", Expense.self, context, token) { $0.dto(household) }
         try await pushTable("category_memory", CategoryMemory.self, context, token, onConflict: "household_id,normalized_item") {
             $0.dto(household)
@@ -167,6 +168,9 @@ final class SyncEngine {
         try await pullTable("planned_payments", PlannedPaymentDTO.self, context, token, household,
                             key: { $0.id }, existing: PlannedPayment.self,
                             make: { PlannedPayment($0) }, update: { $0.apply($1) }, stamp: { $0.updatedAt })
+        try await pullTable("incomes", IncomeDTO.self, context, token, household,
+                            key: { $0.id }, existing: Income.self,
+                            make: { Income($0) }, update: { $0.apply($1) }, stamp: { $0.updatedAt })
         try await pullTable("expenses", ExpenseDTO.self, context, token, household,
                             key: { $0.id }, existing: Expense.self,
                             make: { Expense($0) }, update: { $0.apply($1) }, stamp: { $0.updatedAt })
@@ -297,6 +301,7 @@ extension Member: SyncFlagged {}
 extension Pot: SyncFlagged {}
 extension PlannedPayment: SyncFlagged {}
 extension CategoryMemory: SyncFlagged {}
+extension Income: SyncFlagged {}
 
 extension MemberDTO: Identifiable {}
 extension AccountDTO: Identifiable {}
@@ -304,3 +309,4 @@ extension CategoryDTO: Identifiable {}
 extension PotDTO: Identifiable {}
 extension PlannedPaymentDTO: Identifiable {}
 extension ExpenseDTO: Identifiable {}
+extension IncomeDTO: Identifiable {}

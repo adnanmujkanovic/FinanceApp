@@ -8,6 +8,13 @@ struct ExpenseRow: View {
     let expense: Expense
     let categories: [ExpenseCategory]
     let accounts: [Account]
+    /// Pass the household's members; the person's name is shown only when there is more than one.
+    var members: [Member] = []
+
+    private var memberName: String? {
+        guard members.count > 1 else { return nil }
+        return members.first { $0.id == expense.memberID }?.name
+    }
 
     private var category: ExpenseCategory? { categories.first { $0.id == expense.categoryID } }
     private var account: Account? { accounts.first { $0.id == expense.accountID } }
@@ -53,6 +60,7 @@ struct ExpenseRow: View {
             .buttonStyle(.plain)
             .accessibilityHint("Tap to confirm the suggested category")
         }
+        if let memberName { Chip(text: memberName, systemImage: "person.fill", tint: .teal) }
         if let account { Text(account.name).font(.caption).foregroundStyle(.secondary) }
         ForEach(expense.labels, id: \.self) { Chip(text: $0, systemImage: "tag", tint: .purple) }
     }

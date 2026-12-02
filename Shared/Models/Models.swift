@@ -243,3 +243,39 @@ final class PlannedPayment {
         self.needsSync = true
     }
 }
+
+/// Money in: salary or anything else received. Counts towards account balances and the month's income line.
+@Model
+final class Income {
+    @Attribute(.unique) var id: UUID
+    var receivedAt: Date
+    var source: String
+    var amountFening: Int
+    var accountID: UUID?
+    var memberID: UUID?
+    var note: String
+    var deleted: Bool
+    var updatedAt: Date
+    var needsSync: Bool
+
+    init(
+        id: UUID = UUID(),
+        receivedAt: Date = .now,
+        source: String = "Salary",
+        amountFening: Int,
+        accountID: UUID? = nil,
+        memberID: UUID? = nil,
+        note: String = ""
+    ) {
+        self.id = id
+        self.receivedAt = receivedAt
+        self.source = source
+        self.amountFening = amountFening
+        self.accountID = accountID
+        self.memberID = memberID
+        self.note = note
+        self.deleted = false
+        self.updatedAt = .now
+        self.needsSync = true
+    }
+}

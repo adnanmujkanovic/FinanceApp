@@ -62,7 +62,8 @@ Things still missing that a user of those apps would notice, and the call made:
 | Find an entry by amount | **Added** (search matches the amount prefix) |
 | "Am I spending more than last month?" | **Added** percent change vs previous month on the Month screen |
 | Refresh by pulling down | **Added** pull-to-sync on Today and Entries |
-| Income, salary-in, carry-over, month close | Not added: spec marks it Later, and it changes the budget model (needs income entries and a close step) |
+| Income and salary | **Added later** (migration 0003): income entries, account balances include them, income vs spent on Month. Month close and carry-over are still not built |
+| Who spent what | **Added later**: member chip on entries, member filter, "Who spent what" card on Month |
 | Receipt photo / bank SMS screenshot to expense | Not added: Later in the spec; needs a vision call in a second Edge Function |
 | Bank statement import (CSV/PDF) | Not added: Later; needs matching against manual entries |
 | Apple Watch | Not added: Later |
