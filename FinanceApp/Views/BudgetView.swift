@@ -52,6 +52,7 @@ struct BudgetView: View {
     var body: some View {
         NavigationStack {
             Form {
+                BillInboxSection(title: "Bills to pay (from email)")
                 incomeSection
                 IncomeSourcesSection()
                 LoansSection()

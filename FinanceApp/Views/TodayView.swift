@@ -52,6 +52,8 @@ struct TodayView: View {
             List {
                 Section { hero.listRowInsets(EdgeInsets()).listRowBackground(Color.clear) }
 
+                BillInboxSection()
+
                 if !dueBills.isEmpty {
                     Section("Bills due soon") {
                         ForEach(dueBills) { b in

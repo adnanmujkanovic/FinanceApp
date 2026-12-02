@@ -122,3 +122,63 @@ struct LogExpenseIntent: AppIntent {
         return .result(dialog: "Logged \(summary)")
     }
 }
+
+/// For an iPhone Shortcuts automation that fires when a bank SMS arrives: the message text goes in, an expense
+/// (or income) is saved without opening the app. Give the account name ("BBI", "Intesa") so it lands on the right account.
+struct LogFromTextIntent: AppIntent {
+    static var title: LocalizedStringResource = "Log expense from bank SMS"
+    static var description = IntentDescription("Reads the amount and merchant from a bank or card SMS and saves it.")
+
+    @Parameter(title: "Message text")
+    var text: String
+
+    @Parameter(title: "Account name", description: "For example BBI, Intesa or Cash. Leave empty to use the last account.")
+    var accountName: String?
+
+    static var parameterSummary: some ParameterSummary {
+        Summary("Log \(\.$text) on \(\.$accountName)")
+    }
+
+    init() {}
+
+    @MainActor
+    func perform() async throws -> some IntentResult & ProvidesDialog {
+        guard let parsed = SMSParser.parse(text) else {
+            return .result(dialog: "I could not find an amount in that message.")
+        }
+        let context = Persistence.makeContainer().mainContext
+
+        let accounts = (try? context.fetch(FetchDescriptor<Account>())) ?? []
+        let wanted = TextNormalizer.normalize(accountName ?? "")
+        let accountID = accounts.first(where: { !wanted.isEmpty && TextNormalizer.normalize($0.name) == wanted })?.id
+            ?? IntentDefaults.accountID
+
+        switch parsed.kind {
+        case .income:
+            let income = Income(source: parsed.merchant ?? "Bank deposit", amountFening: parsed.amountFening,
+                                accountID: accountID, memberID: IntentDefaults.memberID)
+            context.insert(income)
+            try? context.save()
+            ExpenseStore.reloadWidgets()
+            return .result(dialog: "Logged income \(Money.format(fening: parsed.amountFening))")
+
+        case .expense:
+            // The same payment is often also typed by hand: skip it if one with this amount was saved in the last 20 minutes.
+            let cutoff = Date().addingTimeInterval(-20 * 60)
+            let amount = parsed.amountFening
+            let recent = (try? context.fetch(FetchDescriptor<Expense>(
+                predicate: #Predicate { !$0.deleted && $0.amountFening == amount && $0.occurredAt > cutoff }
+            ))) ?? []
+            if !recent.isEmpty {
+                return .result(dialog: "Already logged \(Money.format(fening: amount)).")
+            }
+            let e = ExpenseStore.add(
+                item: parsed.merchant ?? "Card payment", amountFening: amount,
+                accountID: accountID, memberID: IntentDefaults.memberID, in: context
+            )
+            LastLogged.record(id: e.id, name: e.item)
+            let category = ExpenseStore.categoryName(for: e, in: context)
+            return .result(dialog: "Logged \(Money.format(fening: amount))" + (category.map { " · \($0)" } ?? ""))
+        }
+    }
+}

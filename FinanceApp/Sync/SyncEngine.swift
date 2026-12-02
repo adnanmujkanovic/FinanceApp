@@ -114,6 +114,7 @@ final class SyncEngine {
         try await pushTable("categories", ExpenseCategory.self, context, token) { $0.dto(household) }
         try await pushTable("pots", Pot.self, context, token) { $0.dto(household) }
         try await pushTable("planned_payments", PlannedPayment.self, context, token) { $0.dto(household) }
+        try await pushTable("bill_inbox", BillInboxItem.self, context, token) { $0.dto(household) }
         try await pushTable("income_sources", IncomeSource.self, context, token) { $0.dto(household) }
         try await pushTable("loans", Loan.self, context, token) { $0.dto(household) }
         try await pushTable("incomes", Income.self, context, token) { $0.dto(household) }
@@ -170,6 +171,9 @@ final class SyncEngine {
         try await pullTable("planned_payments", PlannedPaymentDTO.self, context, token, household,
                             key: { $0.id }, existing: PlannedPayment.self,
                             make: { PlannedPayment($0) }, update: { $0.apply($1) }, stamp: { $0.updatedAt })
+        try await pullTable("bill_inbox", BillInboxDTO.self, context, token, household,
+                            key: { $0.id }, existing: BillInboxItem.self,
+                            make: { BillInboxItem($0) }, update: { $0.apply($1) }, stamp: { $0.updatedAt })
         try await pullTable("income_sources", IncomeSourceDTO.self, context, token, household,
                             key: { $0.id }, existing: IncomeSource.self,
                             make: { IncomeSource($0) }, update: { $0.apply($1) }, stamp: { $0.updatedAt })
@@ -312,6 +316,7 @@ extension CategoryMemory: SyncFlagged {}
 extension Income: SyncFlagged {}
 extension IncomeSource: SyncFlagged {}
 extension Loan: SyncFlagged {}
+extension BillInboxItem: SyncFlagged {}
 
 extension MemberDTO: Identifiable {}
 extension AccountDTO: Identifiable {}
@@ -322,3 +327,4 @@ extension ExpenseDTO: Identifiable {}
 extension IncomeDTO: Identifiable {}
 extension IncomeSourceDTO: Identifiable {}
 extension LoanDTO: Identifiable {}
+extension BillInboxDTO: Identifiable {}

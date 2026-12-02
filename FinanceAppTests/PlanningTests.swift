@@ -304,3 +304,67 @@ final class DebtTests: XCTestCase {
         XCTAssertTrue(src.contains("\"member_id\":null"), src)
     }
 }
+
+/// The SMS samples below are invented guesses at how Bosnian banks word their messages, not real messages.
+/// They pin down the parser's rules; real examples from BBI and Intesa should be added once available.
+final class SMSParserTests: XCTestCase {
+    func testAmountFormats() {
+        XCTAssertEqual(SMSParser.parseAmount("15,50"), 1_550)
+        XCTAssertEqual(SMSParser.parseAmount("15.50"), 1_550)
+        XCTAssertEqual(SMSParser.parseAmount("1.234,56"), 123_456)
+        XCTAssertEqual(SMSParser.parseAmount("1,234.56"), 123_456)
+        XCTAssertEqual(SMSParser.parseAmount("15.000"), 1_500_000)
+        XCTAssertEqual(SMSParser.parseAmount("1 234,50"), 123_450)
+        XCTAssertEqual(SMSParser.parseAmount("12"), 1_200)
+    }
+
+    func testCardPurchase() {
+        let r = SMSParser.parse("Kupovina POS 23.50 KM kod Konzum Sarajevo. Raspolozivo: 1.204,10 KM")
+        XCTAssertEqual(r?.kind, .expense)
+        XCTAssertEqual(r?.amountFening, 2_350)
+        XCTAssertEqual(r?.merchant, "Konzum Sarajevo")
+    }
+
+    func testBalanceIsNotTakenAsTheAmount() {
+        let r = SMSParser.parse("Raspolozivo stanje 3.400,00 KM. Placanje 12,00 KM Bingo")
+        XCTAssertEqual(r?.amountFening, 1_200)
+    }
+
+    func testIncome() {
+        let r = SMSParser.parse("Priliv na racun 2.150,00 KM. Opis: Plata 11/2026")
+        XCTAssertEqual(r?.kind, .income)
+        XCTAssertEqual(r?.amountFening, 215_000)
+    }
+
+    func testAmbiguousDefaultsToExpense() {
+        XCTAssertEqual(SMSParser.parse("Transakcija 45,00 KM")?.kind, .expense)
+    }
+
+    func testNoAmountMeansNil() {
+        XCTAssertNil(SMSParser.parse("Vas PIN je promijenjen."))
+        XCTAssertNil(SMSParser.parse("Verifikacioni kod 482913"))
+    }
+}
+
+final class BillInboxTests: XCTestCase {
+    func testOverdueOnlyWhenPendingAndPastDue() {
+        let now = date(2026, 12, 2)
+        let past = BillInboxItem(vendor: "BH Telecom", amountFening: 19_830, dueAt: date(2026, 11, 25))
+        let future = BillInboxItem(vendor: "m:tel", amountFening: 100, dueAt: date(2026, 12, 20))
+        let paid = BillInboxItem(vendor: "x", amountFening: 1, dueAt: date(2026, 11, 1), status: BillInboxItem.paid)
+        XCTAssertTrue(past.isOverdue(now: now, calendar: sarajevo))
+        XCTAssertFalse(future.isOverdue(now: now, calendar: sarajevo))
+        XCTAssertFalse(paid.isOverdue(now: now, calendar: sarajevo))
+    }
+
+    func testDTONullDueDateAndRoundTrip() throws {
+        let hid = UUID()
+        let bill = BillInboxItem(vendor: "ASA Banka", amountFening: 110_628, source: "gmail", sourceRef: "msg-1")
+        let json = String(data: try SyncCoding.encoder.encode(bill.dto(hid)), encoding: .utf8)!
+        XCTAssertTrue(json.contains("\"due_at\":null"), json)
+        XCTAssertTrue(json.contains("\"source_ref\":\"msg-1\""), json)
+        let back = try SyncCoding.decoder.decode(BillInboxDTO.self, from: Data(json.utf8))
+        XCTAssertEqual(back.amountFening, 110_628)
+        XCTAssertEqual(back.status, "pending")
+    }
+}

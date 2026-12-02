@@ -401,3 +401,46 @@ extension Loan {
         apply(d)
     }
 }
+
+struct BillInboxDTO: Codable {
+    var id: UUID
+    var householdId: UUID
+    var vendor: String
+    var amountFening: Int
+    var dueAt: Date?
+    var status: String
+    var source: String
+    var sourceRef: String
+    var note: String
+    var updatedAt: Date
+
+    enum CodingKeys: String, CodingKey {
+        case id, householdId, vendor, amountFening, dueAt, status, source, sourceRef, note, updatedAt
+    }
+
+    func encode(to encoder: Encoder) throws {
+        var c = encoder.container(keyedBy: CodingKeys.self)
+        try c.encode(id, forKey: .id); try c.encode(householdId, forKey: .householdId)
+        try c.encode(vendor, forKey: .vendor); try c.encode(amountFening, forKey: .amountFening)
+        try c.encode(dueAt, forKey: .dueAt); try c.encode(status, forKey: .status)
+        try c.encode(source, forKey: .source); try c.encode(sourceRef, forKey: .sourceRef)
+        try c.encode(note, forKey: .note); try c.encode(updatedAt, forKey: .updatedAt)
+    }
+}
+
+extension BillInboxItem {
+    func dto(_ household: UUID) -> BillInboxDTO {
+        BillInboxDTO(id: id, householdId: household, vendor: vendor, amountFening: amountFening, dueAt: dueAt,
+                     status: status, source: source, sourceRef: sourceRef, note: note, updatedAt: updatedAt)
+    }
+
+    func apply(_ d: BillInboxDTO) {
+        vendor = d.vendor; amountFening = d.amountFening; dueAt = d.dueAt; status = d.status
+        source = d.source; sourceRef = d.sourceRef; note = d.note; updatedAt = d.updatedAt; needsSync = false
+    }
+
+    convenience init(_ d: BillInboxDTO) {
+        self.init(id: d.id, vendor: d.vendor, amountFening: d.amountFening)
+        apply(d)
+    }
+}

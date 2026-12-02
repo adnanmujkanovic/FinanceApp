@@ -355,3 +355,48 @@ final class Loan {
         self.needsSync = true
     }
 }
+
+/// A bill found in an email (or entered by hand) that still needs paying.
+/// `sourceRef` is the email message id, so scanning twice never creates a duplicate.
+@Model
+final class BillInboxItem {
+    static let pending = "pending", paid = "paid", dismissed = "dismissed"
+
+    @Attribute(.unique) var id: UUID
+    var vendor: String
+    var amountFening: Int
+    var dueAt: Date?
+    var status: String
+    var source: String
+    var sourceRef: String
+    var note: String
+    var updatedAt: Date
+    var needsSync: Bool
+
+    init(
+        id: UUID = UUID(),
+        vendor: String,
+        amountFening: Int,
+        dueAt: Date? = nil,
+        status: String = BillInboxItem.pending,
+        source: String = "manual",
+        sourceRef: String = "",
+        note: String = ""
+    ) {
+        self.id = id
+        self.vendor = vendor
+        self.amountFening = amountFening
+        self.dueAt = dueAt
+        self.status = status
+        self.source = source
+        self.sourceRef = sourceRef
+        self.note = note
+        self.updatedAt = .now
+        self.needsSync = true
+    }
+
+    func isOverdue(now: Date = .now, calendar: Calendar = .current) -> Bool {
+        guard status == BillInboxItem.pending, let dueAt else { return false }
+        return dueAt < calendar.startOfDay(for: now)
+    }
+}

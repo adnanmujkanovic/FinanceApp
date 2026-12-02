@@ -64,8 +64,10 @@ Things still missing that a user of those apps would notice, and the call made:
 | Refresh by pulling down | **Added** pull-to-sync on Today and Entries |
 | Income and salary | **Added later** (migration 0003): income entries, account balances include them, income vs spent on Month. Month close and carry-over are still not built |
 | Who spent what | **Added later**: member chip on entries, member filter, "Who spent what" card on Month |
-| Receipt photo / bank SMS screenshot to expense | Not added: Later in the spec; needs a vision call in a second Edge Function |
-| Bank statement import (CSV/PDF) | Not added: Later; needs matching against manual entries |
+| Bank SMS to expense | **Added later**: Shortcuts action with a permissive parser (see docs/AUTOMATIONS.md); tuned on invented samples, not real messages |
+| Bills from email | **Added later**: bills inbox filled by a Claude scan of Gmail |
+| Receipt photo / screenshot to expense | Not added: Later in the spec; needs a vision call in a second Edge Function |
+| Bank statement import (CSV/PDF) | Not added: both banks email monthly PDF statements; importing needs a parser per bank and matching against manual entries. Reconciliation by hand is described in docs/AUTOMATIONS.md |
 | Apple Watch | Not added: Later |
 | Multi-currency | Out of scope in the spec |
 | Automatic recurring entries (log the bill without tapping) | Not added on purpose: "Mark paid" keeps amounts honest, since bills vary |
