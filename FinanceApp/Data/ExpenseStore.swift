@@ -1,0 +1,132 @@
+import Foundation
+import SwiftData
+
+enum AppGroup {
+    /// Shared with the widget extension (week 2). Must match the entitlement in project.yml.
+    static let identifier = "group.com.example.financeapp"
+}
+
+enum Persistence {
+    static let schema = Schema([
+        Expense.self, ExpenseCategory.self, Account.self, Member.self,
+        Pot.self, CategoryMemory.self, KeywordRule.self,
+    ])
+
+    static func makeContainer(inMemory: Bool = false) -> ModelContainer {
+        let config: ModelConfiguration = inMemory
+            ? ModelConfiguration(schema: schema, isStoredInMemoryOnly: true)
+            : ModelConfiguration(schema: schema, groupContainer: .identifier(AppGroup.identifier))
+        do {
+            return try ModelContainer(for: schema, configurations: [config])
+        } catch {
+            fatalError("Could not create ModelContainer: \(error)")
+        }
+    }
+}
+
+/// All writes go through here so updatedAt / needsSync / category memory stay consistent.
+@MainActor
+enum ExpenseStore {
+    @discardableResult
+    static func add(
+        item: String,
+        amountFening: Int,
+        accountID: UUID?,
+        memberID: UUID?,
+        occurredAt: Date = .now,
+        labels: [String] = [],
+        note: String = "",
+        in context: ModelContext
+    ) -> Expense {
+        let trimmed = item.trimmingCharacters(in: .whitespacesAndNewlines)
+        let result = Categorizer.resolve(
+            item: trimmed,
+            memory: memoryMap(in: context),
+            rules: ruleList(in: context)
+        )
+        let expense = Expense(
+            occurredAt: occurredAt,
+            item: trimmed,
+            amountFening: amountFening,
+            categoryID: result.categoryID,
+            accountID: accountID,
+            memberID: memberID,
+            labels: labels,
+            note: note,
+            categorySource: result.source,
+            confidence: result.confidence
+        )
+        context.insert(expense)
+        try? context.save()
+        return expense
+    }
+
+    /// A manual fix: overwrites the entry's category and the memory for its item text.
+    static func setCategory(_ expense: Expense, to category: ExpenseCategory, in context: ModelContext) {
+        expense.categoryID = category.id
+        expense.categorySource = .manual
+        expense.confidence = nil
+        touch(expense)
+        remember(item: expense.item, categoryID: category.id, in: context)
+        try? context.save()
+    }
+
+    static func softDelete(_ expense: Expense, in context: ModelContext) {
+        expense.deleted = true
+        touch(expense)
+        try? context.save()
+    }
+
+    static func touch(_ expense: Expense) {
+        expense.updatedAt = .now
+        expense.needsSync = true
+    }
+
+    static func remember(item: String, categoryID: UUID, in context: ModelContext) {
+        let key = TextNormalizer.normalize(item)
+        guard !key.isEmpty else { return }
+        let descriptor = FetchDescriptor<CategoryMemory>(predicate: #Predicate { $0.normalizedItem == key })
+        if let existing = (try? context.fetch(descriptor))?.first {
+            existing.categoryID = categoryID
+            existing.hits += 1
+            existing.updatedAt = .now
+            existing.needsSync = true
+        } else {
+            context.insert(CategoryMemory(normalizedItem: key, categoryID: categoryID))
+        }
+    }
+
+    /// Merge `source` into `target`: every entry and memory/rule pointing at source moves, source is archived.
+    static func mergeCategory(_ source: ExpenseCategory, into target: ExpenseCategory, in context: ModelContext) {
+        let sid = source.id
+        let tid = target.id
+        if let entries = try? context.fetch(FetchDescriptor<Expense>(predicate: #Predicate { $0.categoryID == sid })) {
+            for e in entries { e.categoryID = tid; touch(e) }
+        }
+        if let mems = try? context.fetch(FetchDescriptor<CategoryMemory>(predicate: #Predicate { $0.categoryID == sid })) {
+            for m in mems { m.categoryID = tid; m.updatedAt = .now; m.needsSync = true }
+        }
+        if let rules = try? context.fetch(FetchDescriptor<KeywordRule>(predicate: #Predicate { $0.categoryID == sid })) {
+            for r in rules { r.categoryID = tid }
+        }
+        target.monthlyBudgetFening += source.monthlyBudgetFening
+        target.updatedAt = .now
+        target.needsSync = true
+        source.archived = true
+        source.updatedAt = .now
+        source.needsSync = true
+        try? context.save()
+    }
+
+    // MARK: - Lookups
+
+    private static func memoryMap(in context: ModelContext) -> [String: UUID] {
+        let all = (try? context.fetch(FetchDescriptor<CategoryMemory>())) ?? []
+        return Dictionary(all.map { ($0.normalizedItem, $0.categoryID) }, uniquingKeysWith: { a, _ in a })
+    }
+
+    private static func ruleList(in context: ModelContext) -> [(keyword: String, categoryID: UUID)] {
+        let all = (try? context.fetch(FetchDescriptor<KeywordRule>())) ?? []
+        return all.map { ($0.keyword, $0.categoryID) }
+    }
+}

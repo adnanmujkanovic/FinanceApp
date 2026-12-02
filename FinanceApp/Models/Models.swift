@@ -1,0 +1,204 @@
+import Foundation
+import SwiftData
+
+enum CategoryGroup: String, Codable, CaseIterable {
+    case needs = "Needs"
+    case wants = "Wants"
+    case savings = "Savings"
+}
+
+enum CategorySource: String, Codable {
+    case memory, rule, claude, manual, none
+}
+
+enum AccountType: String, Codable {
+    case cash, current, overdraft
+}
+
+/// Amounts are integer fening (1 KM = 100 fening). Relations are stored as IDs,
+/// not SwiftData relationships, so rows map 1:1 to the Supabase tables for sync.
+@Model
+final class Expense {
+    @Attribute(.unique) var id: UUID
+    var occurredAt: Date
+    var item: String
+    var amountFening: Int
+    var currency: String
+    var categoryID: UUID?
+    var accountID: UUID?
+    var memberID: UUID?
+    var labels: [String]
+    var note: String
+    var categorySource: CategorySource
+    var confidence: Double?
+    var deleted: Bool
+    var updatedAt: Date
+    /// Local-only flag: true until the row has been upserted to Supabase.
+    var needsSync: Bool
+
+    init(
+        id: UUID = UUID(),
+        occurredAt: Date = .now,
+        item: String,
+        amountFening: Int,
+        currency: String = "BAM",
+        categoryID: UUID? = nil,
+        accountID: UUID? = nil,
+        memberID: UUID? = nil,
+        labels: [String] = [],
+        note: String = "",
+        categorySource: CategorySource = .none,
+        confidence: Double? = nil
+    ) {
+        self.id = id
+        self.occurredAt = occurredAt
+        self.item = item
+        self.amountFening = amountFening
+        self.currency = currency
+        self.categoryID = categoryID
+        self.accountID = accountID
+        self.memberID = memberID
+        self.labels = labels
+        self.note = note
+        self.categorySource = categorySource
+        self.confidence = confidence
+        self.deleted = false
+        self.updatedAt = .now
+        self.needsSync = true
+    }
+
+    /// Claude answers below this confidence are flagged "Check" in the list.
+    static let checkThreshold = 0.7
+
+    var needsCheck: Bool {
+        categorySource == .claude && (confidence ?? 1) < Expense.checkThreshold
+    }
+}
+
+@Model
+final class ExpenseCategory {
+    @Attribute(.unique) var id: UUID
+    var name: String
+    var group: CategoryGroup
+    var icon: String
+    var monthlyBudgetFening: Int
+    var archived: Bool
+    var sortOrder: Int
+    var defaultAccountID: UUID?
+    var updatedAt: Date
+    var needsSync: Bool
+
+    init(
+        id: UUID = UUID(),
+        name: String,
+        group: CategoryGroup,
+        icon: String = "tag",
+        monthlyBudgetFening: Int = 0,
+        sortOrder: Int = 0
+    ) {
+        self.id = id
+        self.name = name
+        self.group = group
+        self.icon = icon
+        self.monthlyBudgetFening = monthlyBudgetFening
+        self.archived = false
+        self.sortOrder = sortOrder
+        self.defaultAccountID = nil
+        self.updatedAt = .now
+        self.needsSync = true
+    }
+}
+
+@Model
+final class Account {
+    @Attribute(.unique) var id: UUID
+    var name: String
+    var type: AccountType
+    var overdraftLimitFening: Int
+    var sortOrder: Int
+    var updatedAt: Date
+    var needsSync: Bool
+
+    init(
+        id: UUID = UUID(),
+        name: String,
+        type: AccountType,
+        overdraftLimitFening: Int = 0,
+        sortOrder: Int = 0
+    ) {
+        self.id = id
+        self.name = name
+        self.type = type
+        self.overdraftLimitFening = overdraftLimitFening
+        self.sortOrder = sortOrder
+        self.updatedAt = .now
+        self.needsSync = true
+    }
+}
+
+@Model
+final class Member {
+    @Attribute(.unique) var id: UUID
+    var name: String
+    var updatedAt: Date
+    var needsSync: Bool
+
+    init(id: UUID = UUID(), name: String) {
+        self.id = id
+        self.name = name
+        self.updatedAt = .now
+        self.needsSync = true
+    }
+}
+
+/// Savings pot (v1.1). Declared now so the store schema is stable.
+@Model
+final class Pot {
+    @Attribute(.unique) var id: UUID
+    var name: String
+    var targetFening: Int
+    var monthlyContributionFening: Int
+    var balanceFening: Int
+    var updatedAt: Date
+    var needsSync: Bool
+
+    init(id: UUID = UUID(), name: String, targetFening: Int = 0, monthlyContributionFening: Int = 0) {
+        self.id = id
+        self.name = name
+        self.targetFening = targetFening
+        self.monthlyContributionFening = monthlyContributionFening
+        self.balanceFening = 0
+        self.updatedAt = .now
+        self.needsSync = true
+    }
+}
+
+/// Tier 1 of categorization: normalized item text -> category the family last chose.
+@Model
+final class CategoryMemory {
+    @Attribute(.unique) var normalizedItem: String
+    var categoryID: UUID
+    var hits: Int
+    var updatedAt: Date
+    var needsSync: Bool
+
+    init(normalizedItem: String, categoryID: UUID) {
+        self.normalizedItem = normalizedItem
+        self.categoryID = categoryID
+        self.hits = 1
+        self.updatedAt = .now
+        self.needsSync = true
+    }
+}
+
+/// Tier 2 of categorization: editable keyword -> category rules. Local-only in v1.
+@Model
+final class KeywordRule {
+    @Attribute(.unique) var keyword: String
+    var categoryID: UUID
+
+    init(keyword: String, categoryID: UUID) {
+        self.keyword = keyword
+        self.categoryID = categoryID
+    }
+}
