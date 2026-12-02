@@ -19,6 +19,15 @@ enum Money {
         return "\(sign)\(a / 100).\(String(format: "%02d", a % 100))"
     }
 
+    /// Like parseFening but accepts a leading minus ("-520", "−12,5"), for balances that can be negative.
+    static func parseSignedFening(_ text: String) -> Int? {
+        var t = text.trimmingCharacters(in: .whitespaces)
+        var negative = false
+        if t.hasPrefix("-") || t.hasPrefix("\u{2212}") { negative = true; t.removeFirst() }
+        guard !t.isEmpty, let v = parseFening(t) else { return nil }
+        return negative ? -v : v
+    }
+
     /// Parses "12", "12,5", "12.50", ",5" into fening. Returns nil for junk or >2 decimals.
     static func parseFening(_ text: String) -> Int? {
         let normalized = text

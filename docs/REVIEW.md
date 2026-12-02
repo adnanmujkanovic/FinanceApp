@@ -75,6 +75,10 @@ Things still missing that a user of those apps would notice, and the call made:
 
 ## Known limitations
 
+- **Recurring payments are monthly only.** Planned payments (kindergarten, rent, phone, utilities) and expected income repeat once a month on a chosen day. Yearly bills (insurance, registration) or "every 3 months" are not modelled yet.
+- **No transfers between accounts.** Paying a card from a current account is not a special action. Type the new "Balance today" on both accounts, or the card payment shows as spending if you log it as an expense.
+- **Loan balances are your numbers.** The app lowers the balance by the payment minus a simple monthly interest estimate; banks round and charge fees differently, so correct the balance from the bank statement now and then.
+
 - **Widget and Siri saves upload later.** They write to the shared local store; the app uploads on its next open.
   Claude categorization of an item the phone has never seen also waits for that sync.
 - **Siri phrases cannot hold free numbers.** "Log expense in Finance" then answer two questions, or pass values in

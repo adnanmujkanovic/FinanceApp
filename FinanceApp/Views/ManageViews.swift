@@ -6,7 +6,10 @@ import SwiftData
 struct AccountsSettings: View {
     @Environment(\.modelContext) private var context
     @Query(sort: \Account.sortOrder) private var accounts: [Account]
+    @Query(filter: #Predicate<Expense> { !$0.deleted }) private var expenses: [Expense]
+    @Query(filter: #Predicate<Income> { !$0.deleted }) private var incomes: [Income]
     @State private var newName = ""
+    @State private var newType: AccountType = .current
 
     var body: some View {
         Form {
@@ -17,29 +20,34 @@ struct AccountsSettings: View {
                         Text("Cash").tag(AccountType.cash)
                         Text("Current account").tag(AccountType.current)
                         Text("Overdraft account").tag(AccountType.overdraft)
+                        Text("Credit card").tag(AccountType.credit)
                     }
-                    LabeledContent("Opening balance") {
-                        MoneyField(title: "0 KM", fening: bind(a, \.openingBalanceFening))
+                    LabeledContent("Balance today") {
+                        MoneyField(title: "0 KM", fening: balanceToday(a), allowNegative: true)
                     }
-                    if a.type == .overdraft {
-                        LabeledContent("Overdraft limit") {
+                    if a.type == .overdraft || a.type == .credit {
+                        LabeledContent(a.type == .credit ? "Credit limit" : "Overdraft limit") {
                             MoneyField(title: "0 KM", fening: bind(a, \.overdraftLimitFening))
                         }
                     }
                 }
             }
             Section {
-                HStack {
-                    TextField("New account", text: $newName)
-                    Button("Add") {
-                        let n = newName.trimmingCharacters(in: .whitespaces)
-                        guard !n.isEmpty else { return }
-                        context.insert(Account(name: n, type: .current, sortOrder: accounts.count))
-                        newName = ""
-                    }.disabled(newName.trimmingCharacters(in: .whitespaces).isEmpty)
+                TextField("New account or card", text: $newName)
+                Picker("Type", selection: $newType) {
+                    Text("Cash").tag(AccountType.cash)
+                    Text("Current account").tag(AccountType.current)
+                    Text("Overdraft account").tag(AccountType.overdraft)
+                    Text("Credit card").tag(AccountType.credit)
                 }
+                Button("Add") {
+                    let n = newName.trimmingCharacters(in: .whitespaces)
+                    guard !n.isEmpty else { return }
+                    context.insert(Account(name: n, type: newType, sortOrder: accounts.count))
+                    newName = ""
+                }.disabled(newName.trimmingCharacters(in: .whitespaces).isEmpty)
             } footer: {
-                Text("Balance = opening balance + income paid into the account − what you log against it, so an overdraft account shows negative as you spend. Set the opening balance to today's real balance, then log income from the Budget tab.")
+                Text("Type the balance exactly as your bank or card shows it today, with a minus if you are in the red (for example -520 on a card). From then on income raises it and spending lowers it. If you pay a card from another account, type the new balance on both, or tell me and I will add transfers.")
             }
         }
         .navigationTitle("Accounts")
@@ -48,6 +56,21 @@ struct AccountsSettings: View {
 
     private func bind<T>(_ a: Account, _ path: ReferenceWritableKeyPath<Account, T>) -> Binding<T> {
         Binding(get: { a[keyPath: path] }, set: { a[keyPath: path] = $0; a.updatedAt = .now; a.needsSync = true })
+    }
+
+    /// Edits the balance as the bank shows it (negative for a card or overdraft in the red).
+    /// Internally it moves the opening balance so that opening + income - spent equals what you typed.
+    private func balanceToday(_ a: Account) -> Binding<Int> {
+        Binding(
+            get: { MonthStats.balance(of: a, expenses: expenses, incomes: incomes) },
+            set: { target in
+                let delta = target - MonthStats.balance(of: a, expenses: expenses, incomes: incomes)
+                guard delta != 0 else { return }
+                a.openingBalanceFening += delta
+                a.updatedAt = .now
+                a.needsSync = true
+            }
+        )
     }
 }
 

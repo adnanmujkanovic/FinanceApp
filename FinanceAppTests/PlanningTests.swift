@@ -229,3 +229,78 @@ final class IncomeAndMemberStatsTests: XCTestCase {
         XCTAssertEqual(back.householdId, hid)
     }
 }
+
+final class DebtTests: XCTestCase {
+    func testSignedParsing() {
+        XCTAssertEqual(Money.parseSignedFening("-520"), -52_000)
+        XCTAssertEqual(Money.parseSignedFening("\u{2212}12,5"), -1_250)
+        XCTAssertEqual(Money.parseSignedFening("300"), 30_000)
+        XCTAssertNil(Money.parseSignedFening("-"))
+        XCTAssertNil(Money.parseSignedFening("--5"))
+        XCTAssertNil(Money.parseSignedFening("abc"))
+    }
+
+    func testInterestAndPrincipalSplit() {
+        // 12,000 KM at 6% a year: interest this month is 60 KM.
+        XCTAssertEqual(LoanMath.interestPortion(balance: 1_200_000, aprPercent: 6), 6_000)
+        XCTAssertEqual(LoanMath.principalPortion(payment: 50_000, balance: 1_200_000, aprPercent: 6), 44_000)
+        // Payment below interest repays nothing; payment above the balance is capped.
+        XCTAssertEqual(LoanMath.principalPortion(payment: 4_000, balance: 1_200_000, aprPercent: 6), 0)
+        XCTAssertEqual(LoanMath.principalPortion(payment: 99_999_999, balance: 5_000, aprPercent: 0), 5_000)
+    }
+
+    func testPayoffSimulation() {
+        // Interest-free: 1,000 KM at 100 KM a month is exactly 10 months and no interest.
+        let free = LoanMath.payoff(balance: 100_000, aprPercent: 0, payment: 10_000)
+        XCTAssertEqual(free, LoanMath.Payoff(months: 10, totalInterestFening: 0))
+        // With interest it takes longer and costs something.
+        let paid = LoanMath.payoff(balance: 100_000, aprPercent: 12, payment: 10_000)!
+        XCTAssertGreaterThan(paid.months, 10)
+        XCTAssertGreaterThan(paid.totalInterestFening, 0)
+        // A payment that never covers the interest never pays off.
+        XCTAssertNil(LoanMath.payoff(balance: 1_000_000, aprPercent: 24, payment: 10_000))
+        XCTAssertNil(LoanMath.payoff(balance: 1_000, aprPercent: 5, payment: 0))
+        XCTAssertEqual(LoanMath.payoff(balance: 0, aprPercent: 5, payment: 0), LoanMath.Payoff(months: 0, totalInterestFening: 0))
+    }
+
+    func testPaidFractionIsClamped() {
+        XCTAssertEqual(LoanMath.paidFraction(original: 100_000, balance: 25_000), 0.75, accuracy: 0.0001)
+        XCTAssertEqual(LoanMath.paidFraction(original: 100_000, balance: 150_000), 0)
+        XCTAssertEqual(LoanMath.paidFraction(original: 0, balance: 0), 0)
+    }
+
+    func testCreditCardBalanceAndUsage() {
+        let visa = Account(name: "Visa", type: .credit, overdraftLimitFening: 300_000, openingBalanceFening: -100_000)
+        let spend = Expense(item: "shop", amountFening: 20_000, accountID: visa.id)
+        let bal = MonthStats.balance(of: visa, expenses: [spend])
+        XCTAssertEqual(bal, -120_000)
+        XCTAssertEqual(MonthStats.overdraftUsage(balanceFening: bal, limitFening: 300_000)!, 0.4, accuracy: 0.0001)
+    }
+
+    func testIncomeBySourceGroupsAndReceivedDetection() {
+        let may = date(2026, 12, 2)
+        let list = [
+            Income(receivedAt: may, source: "Salary", amountFening: 200_000),
+            Income(receivedAt: may, source: "Rent: flat 1", amountFening: 60_000),
+            Income(receivedAt: may, source: " rent: FLAT 1 ", amountFening: 5_000),
+            Income(receivedAt: date(2026, 11, 2), source: "Salary", amountFening: 999_999),
+        ]
+        let rows = IncomeBreakdown.bySource(list, in: may, calendar: sarajevo)
+        XCTAssertEqual(rows.map(\.total), [200_000, 65_000])
+        let source = IncomeSource(name: "Rent: flat 1", amountFening: 60_000)
+        XCTAssertTrue(IncomeBreakdown.isReceived(source, incomes: list, now: may, calendar: sarajevo))
+        XCTAssertFalse(IncomeBreakdown.isReceived(IncomeSource(name: "Rent: flat 2", amountFening: 1), incomes: list, now: may, calendar: sarajevo))
+    }
+
+    func testLoanAndSourceDTOsEncodeNulls() throws {
+        let hid = UUID()
+        let loan = Loan(name: "Car", originalFening: 2_000_000, balanceFening: 1_500_000, aprPercent: 6.5)
+        let json = String(data: try SyncCoding.encoder.encode(loan.dto(hid)), encoding: .utf8)!
+        XCTAssertTrue(json.contains("\"account_id\":null"), json)
+        XCTAssertTrue(json.contains("\"apr_percent\":6.5"), json)
+        let back = try SyncCoding.decoder.decode(LoanDTO.self, from: Data(json.utf8))
+        XCTAssertEqual(back.balanceFening, 1_500_000)
+        let src = String(data: try SyncCoding.encoder.encode(IncomeSource(name: "Rent", amountFening: 100).dto(hid)), encoding: .utf8)!
+        XCTAssertTrue(src.contains("\"member_id\":null"), src)
+    }
+}

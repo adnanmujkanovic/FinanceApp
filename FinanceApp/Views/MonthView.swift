@@ -9,6 +9,7 @@ struct MonthView: View {
     @Query(sort: \Account.sortOrder) private var accounts: [Account]
     @Query(sort: \Member.name) private var members: [Member]
     @Query(filter: #Predicate<Income> { !$0.deleted }) private var incomes: [Income]
+    @Query(filter: #Predicate<Loan> { $0.active }, sort: \Loan.name) private var loans: [Loan]
 
     @State private var month = Date()
 
@@ -42,7 +43,9 @@ struct MonthView: View {
                     summary
                     whoCard
                     dailyChart
+                    incomeSourcesCard
                     accountsCard
+                    debtCard
                     ForEach(CategoryGroup.allCases, id: \.self) { group in groupCard(group) }
                     uncategorizedRow
                 }
@@ -144,6 +147,61 @@ struct MonthView: View {
         }
     }
 
+    /// Where this month's income came from (salary, each tenant's rent), largest first.
+    @ViewBuilder
+    private var incomeSourcesCard: some View {
+        let rows = IncomeBreakdown.bySource(incomes, in: month)
+        if !rows.isEmpty {
+            VStack(alignment: .leading, spacing: 10) {
+                Text("Where income comes from").font(.subheadline).foregroundStyle(.secondary)
+                ForEach(rows, id: \.source) { r in
+                    HStack {
+                        Text(r.source)
+                        Spacer()
+                        Text("+" + Money.format(fening: r.total)).monospacedDigit().foregroundStyle(Color.green)
+                    }
+                }
+            }
+            .card()
+        }
+    }
+
+    /// What the household owes: cards and overdrafts in the red, plus loan balances.
+    @ViewBuilder
+    private var debtCard: some View {
+        let owedOnAccounts = accounts
+            .filter { $0.type == .credit || $0.type == .overdraft }
+            .reduce(0) { $0 + max(0, -MonthStats.balance(of: $1, expenses: expenses, incomes: incomes)) }
+        let loanTotal = loans.reduce(0) { $0 + $1.balanceFening }
+        if owedOnAccounts + loanTotal > 0 {
+            VStack(alignment: .leading, spacing: 10) {
+                HStack {
+                    Text("What you owe").font(.subheadline).foregroundStyle(.secondary)
+                    Spacer()
+                    Text(Money.format(fening: owedOnAccounts + loanTotal))
+                        .font(.headline).monospacedDigit().foregroundStyle(Color.red)
+                }
+                if owedOnAccounts > 0 {
+                    HStack { Text("Cards and overdrafts"); Spacer(); Text(Money.format(fening: owedOnAccounts)).monospacedDigit() }
+                        .font(.subheadline)
+                }
+                ForEach(loans.filter { $0.balanceFening > 0 }) { l in
+                    VStack(alignment: .leading, spacing: 4) {
+                        HStack {
+                            Text(l.name); Spacer()
+                            Text(Money.format(fening: l.balanceFening)).monospacedDigit()
+                        }
+                        .font(.subheadline)
+                        BudgetBar(progress: LoanMath.paidFraction(original: l.originalFening, balance: l.balanceFening), tint: .green)
+                        Text("\(Int((LoanMath.paidFraction(original: l.originalFening, balance: l.balanceFening) * 100).rounded()))% paid back")
+                            .font(.caption).foregroundStyle(.secondary)
+                    }
+                }
+            }
+            .card()
+        }
+    }
+
     private struct WhoRow: Identifiable {
         let id: String
         let name: String
@@ -186,14 +244,16 @@ struct MonthView: View {
                     VStack(alignment: .leading, spacing: 4) {
                         HStack {
                             Label(a.name, systemImage: a.type == .cash ? "banknote" : "creditcard")
+                                .accessibilityLabel("\(a.name), \(a.type.rawValue)")
                             Spacer()
                             Text(Money.format(fening: bal))
                                 .monospacedDigit()
                                 .foregroundStyle(bal < 0 ? Color.red : Color.primary)
                         }
-                        if a.type == .overdraft, let use = MonthStats.overdraftUsage(balanceFening: bal, limitFening: a.overdraftLimitFening) {
+                        if a.type == .overdraft || a.type == .credit,
+                           let use = MonthStats.overdraftUsage(balanceFening: bal, limitFening: a.overdraftLimitFening) {
                             BudgetBar(progress: use, tint: .orange)
-                            Text("Overdraft \(Money.format(fening: max(0, -bal))) of \(Money.format(fening: a.overdraftLimitFening)) used")
+                            Text("\(a.type == .credit ? "Credit" : "Overdraft") \(Money.format(fening: max(0, -bal))) of \(Money.format(fening: a.overdraftLimitFening)) used")
                                 .font(.caption).foregroundStyle(.secondary)
                         }
                     }

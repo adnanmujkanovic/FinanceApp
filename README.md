@@ -28,7 +28,8 @@ Details, competitor comparison and known gaps: [docs/REVIEW.md](docs/REVIEW.md).
 - **Budget:** category budgets, savings pots with funding, planned payments (rent, utilities, phone) with reminders and "Mark paid".
 - **Entries:** search by item, category, label or amount; filters; bulk re-categorize; swipe edit/delete; recently deleted; CSV export.
 - **Household:** Sign in with Apple, invite code for the partner, last-write-wins sync per row. Each entry shows who logged it, Entries can filter by person, and Month has a "Who spent what" split.
-- **Income:** log salary or other money in (Budget tab); it adds to the account balance and shows income vs spent on Month.
+- **Income:** log salary or other money in (Budget tab), or set up recurring expected income (salary, rent from each tenant) and tap "Mark received". It adds to the account balance; Month shows income vs spent and where income comes from.
+- **Cards and loans:** credit card and overdraft accounts with limits and negative balances ("Balance today" lets you type what the bank shows). Loans track what is left, interest, monthly payment and payoff date; "Record payment" logs the spend and lowers the balance by the principal. Month has a "What you owe" card.
 - **Also:** budget nudges at 80% and 100%, optional Face ID lock, iPad sidebar layout, dark mode.
 
 ## Layout
@@ -42,7 +43,7 @@ FinanceApp/                  App target
   Views/  Sync/  Services/  Data/Seeder.swift  AppShortcuts.swift
 FinanceWidgets/              Widget extension: home, lock screen, Control
 FinanceAppTests/             Unit tests (written, not yet run)
-supabase/migrations/         0001 schema, 0002 sync + planning, 0003 income
+supabase/migrations/         0001 schema, 0002 sync + planning, 0003 income, 0004 loans + cards + income sources
 supabase/functions/categorize/
 supabase/tests/              Postgres behaviour tests
 scripts/mirror_csv.py        Database -> expenses/expenses.csv

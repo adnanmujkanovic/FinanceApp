@@ -12,7 +12,7 @@ enum CategorySource: String, Codable {
 }
 
 enum AccountType: String, Codable {
-    case cash, current, overdraft
+    case cash, current, overdraft, credit
 }
 
 /// Amounts are integer fening (1 KM = 100 fening). Relations are stored as IDs,
@@ -275,6 +275,82 @@ final class Income {
         self.memberID = memberID
         self.note = note
         self.deleted = false
+        self.updatedAt = .now
+        self.needsSync = true
+    }
+}
+
+/// A recurring expected income: a salary, or rent from a tenant. "Mark received" turns it into an Income entry.
+@Model
+final class IncomeSource {
+    @Attribute(.unique) var id: UUID
+    var name: String
+    var amountFening: Int
+    var dayOfMonth: Int
+    var accountID: UUID?
+    var memberID: UUID?
+    var active: Bool
+    var updatedAt: Date
+    var needsSync: Bool
+
+    init(
+        id: UUID = UUID(),
+        name: String,
+        amountFening: Int,
+        dayOfMonth: Int = 1,
+        accountID: UUID? = nil,
+        memberID: UUID? = nil
+    ) {
+        self.id = id
+        self.name = name
+        self.amountFening = amountFening
+        self.dayOfMonth = min(max(dayOfMonth, 1), 31)
+        self.accountID = accountID
+        self.memberID = memberID
+        self.active = true
+        self.updatedAt = .now
+        self.needsSync = true
+    }
+}
+
+/// A loan being paid down. `balanceFening` is what is still owed; recording a payment lowers it by the
+/// principal part (payment minus the month's interest at `aprPercent`).
+@Model
+final class Loan {
+    @Attribute(.unique) var id: UUID
+    var name: String
+    var lender: String
+    var originalFening: Int
+    var balanceFening: Int
+    var aprPercent: Double
+    var monthlyPaymentFening: Int
+    var dayOfMonth: Int
+    var accountID: UUID?
+    var active: Bool
+    var updatedAt: Date
+    var needsSync: Bool
+
+    init(
+        id: UUID = UUID(),
+        name: String,
+        lender: String = "",
+        originalFening: Int,
+        balanceFening: Int,
+        aprPercent: Double = 0,
+        monthlyPaymentFening: Int = 0,
+        dayOfMonth: Int = 1,
+        accountID: UUID? = nil
+    ) {
+        self.id = id
+        self.name = name
+        self.lender = lender
+        self.originalFening = originalFening
+        self.balanceFening = balanceFening
+        self.aprPercent = aprPercent
+        self.monthlyPaymentFening = monthlyPaymentFening
+        self.dayOfMonth = min(max(dayOfMonth, 1), 31)
+        self.accountID = accountID
+        self.active = true
         self.updatedAt = .now
         self.needsSync = true
     }

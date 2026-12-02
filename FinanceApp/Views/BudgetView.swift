@@ -5,17 +5,20 @@ import SwiftData
 struct MoneyField: View {
     let title: String
     @Binding var fening: Int
+    /// Card and overdraft balances can be negative; the keyboard then includes a minus sign.
+    var allowNegative = false
     @State private var text = ""
     @FocusState private var focused: Bool
 
     var body: some View {
         TextField(title, text: $text)
-            .keyboardType(.decimalPad)
+            .keyboardType(allowNegative ? .numbersAndPunctuation : .decimalPad)
             .multilineTextAlignment(.trailing)
             .focused($focused)
             .onAppear { text = fening == 0 ? "" : Money.csv(fening: fening).replacingOccurrences(of: ".", with: ",") }
             .onChange(of: text) { _, new in
-                if new.isEmpty { fening = 0 } else if let v = Money.parseFening(new) { fening = v }
+                if new.isEmpty { fening = 0 }
+                else if let v = allowNegative ? Money.parseSignedFening(new) : Money.parseFening(new) { fening = v }
             }
             .onChange(of: fening) { _, new in
                 // External change (e.g. synced) while not typing.
@@ -50,6 +53,8 @@ struct BudgetView: View {
         NavigationStack {
             Form {
                 incomeSection
+                IncomeSourcesSection()
+                LoansSection()
 
                 Section {
                     LabeledContent("Monthly budget", value: Money.format(fening: total))

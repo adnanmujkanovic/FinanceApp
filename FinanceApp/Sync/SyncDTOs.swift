@@ -310,3 +310,94 @@ extension Income {
         apply(d)
     }
 }
+
+struct IncomeSourceDTO: Codable {
+    var id: UUID
+    var householdId: UUID
+    var name: String
+    var amountFening: Int
+    var dayOfMonth: Int
+    var accountId: UUID?
+    var memberId: UUID?
+    var active: Bool
+    var updatedAt: Date
+
+    enum CodingKeys: String, CodingKey {
+        case id, householdId, name, amountFening, dayOfMonth, accountId, memberId, active, updatedAt
+    }
+
+    func encode(to encoder: Encoder) throws {
+        var c = encoder.container(keyedBy: CodingKeys.self)
+        try c.encode(id, forKey: .id); try c.encode(householdId, forKey: .householdId)
+        try c.encode(name, forKey: .name); try c.encode(amountFening, forKey: .amountFening)
+        try c.encode(dayOfMonth, forKey: .dayOfMonth)
+        try c.encode(accountId, forKey: .accountId); try c.encode(memberId, forKey: .memberId)
+        try c.encode(active, forKey: .active); try c.encode(updatedAt, forKey: .updatedAt)
+    }
+}
+
+struct LoanDTO: Codable {
+    var id: UUID
+    var householdId: UUID
+    var name: String
+    var lender: String
+    var originalFening: Int
+    var balanceFening: Int
+    var aprPercent: Double
+    var monthlyPaymentFening: Int
+    var dayOfMonth: Int
+    var accountId: UUID?
+    var active: Bool
+    var updatedAt: Date
+
+    enum CodingKeys: String, CodingKey {
+        case id, householdId, name, lender, originalFening, balanceFening, aprPercent
+        case monthlyPaymentFening, dayOfMonth, accountId, active, updatedAt
+    }
+
+    func encode(to encoder: Encoder) throws {
+        var c = encoder.container(keyedBy: CodingKeys.self)
+        try c.encode(id, forKey: .id); try c.encode(householdId, forKey: .householdId)
+        try c.encode(name, forKey: .name); try c.encode(lender, forKey: .lender)
+        try c.encode(originalFening, forKey: .originalFening); try c.encode(balanceFening, forKey: .balanceFening)
+        try c.encode(aprPercent, forKey: .aprPercent); try c.encode(monthlyPaymentFening, forKey: .monthlyPaymentFening)
+        try c.encode(dayOfMonth, forKey: .dayOfMonth); try c.encode(accountId, forKey: .accountId)
+        try c.encode(active, forKey: .active); try c.encode(updatedAt, forKey: .updatedAt)
+    }
+}
+
+extension IncomeSource {
+    func dto(_ household: UUID) -> IncomeSourceDTO {
+        IncomeSourceDTO(id: id, householdId: household, name: name, amountFening: amountFening, dayOfMonth: dayOfMonth,
+                        accountId: accountID, memberId: memberID, active: active, updatedAt: updatedAt)
+    }
+
+    func apply(_ d: IncomeSourceDTO) {
+        name = d.name; amountFening = d.amountFening; dayOfMonth = d.dayOfMonth
+        accountID = d.accountId; memberID = d.memberId; active = d.active; updatedAt = d.updatedAt; needsSync = false
+    }
+
+    convenience init(_ d: IncomeSourceDTO) {
+        self.init(id: d.id, name: d.name, amountFening: d.amountFening)
+        apply(d)
+    }
+}
+
+extension Loan {
+    func dto(_ household: UUID) -> LoanDTO {
+        LoanDTO(id: id, householdId: household, name: name, lender: lender, originalFening: originalFening,
+                balanceFening: balanceFening, aprPercent: aprPercent, monthlyPaymentFening: monthlyPaymentFening,
+                dayOfMonth: dayOfMonth, accountId: accountID, active: active, updatedAt: updatedAt)
+    }
+
+    func apply(_ d: LoanDTO) {
+        name = d.name; lender = d.lender; originalFening = d.originalFening; balanceFening = d.balanceFening
+        aprPercent = d.aprPercent; monthlyPaymentFening = d.monthlyPaymentFening; dayOfMonth = d.dayOfMonth
+        accountID = d.accountId; active = d.active; updatedAt = d.updatedAt; needsSync = false
+    }
+
+    convenience init(_ d: LoanDTO) {
+        self.init(id: d.id, name: d.name, originalFening: d.originalFening, balanceFening: d.balanceFening)
+        apply(d)
+    }
+}

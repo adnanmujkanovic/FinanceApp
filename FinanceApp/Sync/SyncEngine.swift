@@ -114,6 +114,8 @@ final class SyncEngine {
         try await pushTable("categories", ExpenseCategory.self, context, token) { $0.dto(household) }
         try await pushTable("pots", Pot.self, context, token) { $0.dto(household) }
         try await pushTable("planned_payments", PlannedPayment.self, context, token) { $0.dto(household) }
+        try await pushTable("income_sources", IncomeSource.self, context, token) { $0.dto(household) }
+        try await pushTable("loans", Loan.self, context, token) { $0.dto(household) }
         try await pushTable("incomes", Income.self, context, token) { $0.dto(household) }
         try await pushTable("expenses", Expense.self, context, token) { $0.dto(household) }
         try await pushTable("category_memory", CategoryMemory.self, context, token, onConflict: "household_id,normalized_item") {
@@ -168,6 +170,12 @@ final class SyncEngine {
         try await pullTable("planned_payments", PlannedPaymentDTO.self, context, token, household,
                             key: { $0.id }, existing: PlannedPayment.self,
                             make: { PlannedPayment($0) }, update: { $0.apply($1) }, stamp: { $0.updatedAt })
+        try await pullTable("income_sources", IncomeSourceDTO.self, context, token, household,
+                            key: { $0.id }, existing: IncomeSource.self,
+                            make: { IncomeSource($0) }, update: { $0.apply($1) }, stamp: { $0.updatedAt })
+        try await pullTable("loans", LoanDTO.self, context, token, household,
+                            key: { $0.id }, existing: Loan.self,
+                            make: { Loan($0) }, update: { $0.apply($1) }, stamp: { $0.updatedAt })
         try await pullTable("incomes", IncomeDTO.self, context, token, household,
                             key: { $0.id }, existing: Income.self,
                             make: { Income($0) }, update: { $0.apply($1) }, stamp: { $0.updatedAt })
@@ -302,6 +310,8 @@ extension Pot: SyncFlagged {}
 extension PlannedPayment: SyncFlagged {}
 extension CategoryMemory: SyncFlagged {}
 extension Income: SyncFlagged {}
+extension IncomeSource: SyncFlagged {}
+extension Loan: SyncFlagged {}
 
 extension MemberDTO: Identifiable {}
 extension AccountDTO: Identifiable {}
@@ -310,3 +320,5 @@ extension PotDTO: Identifiable {}
 extension PlannedPaymentDTO: Identifiable {}
 extension ExpenseDTO: Identifiable {}
 extension IncomeDTO: Identifiable {}
+extension IncomeSourceDTO: Identifiable {}
+extension LoanDTO: Identifiable {}

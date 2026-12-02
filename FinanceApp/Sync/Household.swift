@@ -130,6 +130,21 @@ extension SyncEngine {
             }
             if changed { i.updatedAt = .now; i.needsSync = true }
         }
+        for s in (try? context.fetch(FetchDescriptor<IncomeSource>())) ?? [] {
+            var changed = false
+            if let old = s.accountID, !validAccounts.contains(old) {
+                s.accountID = remap.accountNames[old].flatMap { accByName[$0] }
+                changed = true
+            }
+            if let memberID, s.memberID != memberID { s.memberID = memberID; changed = true }
+            if changed { s.updatedAt = .now; s.needsSync = true }
+        }
+        for l in (try? context.fetch(FetchDescriptor<Loan>())) ?? [] {
+            if let old = l.accountID, !validAccounts.contains(old) {
+                l.accountID = remap.accountNames[old].flatMap { accByName[$0] }
+                l.updatedAt = .now; l.needsSync = true
+            }
+        }
         Seeder.seedKeywordRules(in: context)
         try? context.save()
     }
