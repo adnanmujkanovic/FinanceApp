@@ -3,6 +3,10 @@
 Everything below is a one-time job. The app works without any of it (offline, local only); steps 1 to 4
 turn on family sync, Claude categorization and chat access.
 
+> **Status:** the project `finance-expense-tracker` (eu-central-1, ref `avyrslhwefiehmuykkjc`) is created, both
+> migrations are applied and the `categorize` function is deployed. Still to do: the Anthropic key secret (step 3)
+> and the Apple provider (step 2). `Config/Local.xcconfig` already points at the project.
+
 ## 1. Supabase project
 
 1. Create a project in an **EU region** (Frankfurt or similar) at supabase.com.

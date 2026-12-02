@@ -93,7 +93,7 @@ create table public.category_memory (
 -- ---------------------------------------------------------------------------
 
 create function public.keep_newer() returns trigger
-language plpgsql as $$
+language plpgsql set search_path = '' as $$
 begin
   if new.updated_at < old.updated_at then
     return null;

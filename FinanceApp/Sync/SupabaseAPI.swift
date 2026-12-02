@@ -41,7 +41,10 @@ enum SupabaseAPI {
         var req = URLRequest(url: url, timeoutInterval: 30)
         req.httpMethod = method
         req.setValue(SupabaseConfig.anonKey, forHTTPHeaderField: "apikey")
-        req.setValue("Bearer \(token ?? SupabaseConfig.anonKey)", forHTTPHeaderField: "Authorization")
+        // sb_publishable_ keys are not JWTs, so they go in `apikey` only; a legacy anon JWT may also be the bearer.
+        if let bearer = token ?? (SupabaseConfig.anonKey.hasPrefix("eyJ") ? SupabaseConfig.anonKey : nil) {
+            req.setValue("Bearer \(bearer)", forHTTPHeaderField: "Authorization")
+        }
         if body != nil { req.setValue("application/json", forHTTPHeaderField: "Content-Type") }
         for (k, v) in headers { req.setValue(v, forHTTPHeaderField: k) }
         req.httpBody = body
