@@ -3,7 +3,7 @@ insert into auth.users values ('aaaaaaaa-0000-0000-0000-000000000001'), ('bbbbbb
 
 -- User A creates the household with a client-chosen member id
 set role authenticated; set request.jwt.claim.sub = 'aaaaaaaa-0000-0000-0000-000000000001';
-select 'A creates household' as step, public.create_household('Mujkanovic', '11111111-1111-1111-1111-111111111111', 'Adnan') is not null as ok;
+select 'A creates household' as step, public.create_household('Test household', '11111111-1111-1111-1111-111111111111', 'Alex') is not null as ok;
 select 'A second create rejected' as step;
 select public.create_household('Again', gen_random_uuid(), 'x');
 

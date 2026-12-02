@@ -1,0 +1,46 @@
+                                                             Štampano : 9.11.2026 16:57:44
+Izvod broj 10                          Komitent:
+Od: 01.10.2026. - 31.10.2026           TEST PERSON
+Datum slanja: 09.11.2026               TEST STREET 1
+Račun 9999999999999999            Potražuje          Duguje                       Stanje:
+   1. 29.09.2026                                        45,00                          955,00
+       TEST PHARMACY D.O.O.; 00000; SARAJEVO
+       Poziv za reklamaciju:
+       11111-4
+               Datum obrade
+       01.10.2026
+   2. 30.09.2026                                         1,32                          953,68
+       Naknada za konverziju za
+       inozemne transakcije
+       Poziv za reklamaciju:
+       11111-100007
+               Datum obrade
+       01.10.2026
+   3. 01.10.2026                                        20,00                          933,68
+       EXAMPLE FUEL STATION; 71210;
+       ILIDZA
+       Poziv za reklamaciju:
+       22222-4
+               Datum obrade
+       05.10.2026
+         TEST PERSON, Račun: 9999999999999999, IZVOD BROJ 10 od:
+                                                            01.10.2026. – 31.10.2026
+      Strana 2 od 3                             Štampano :
+9.11.2026 16:57:44
+   4. 02.10.2026                                       250,00                        1.183,68
+       Refund TEST SHOP; 00000; ZAGREB
+       Poziv za reklamaciju:
+       33333-4
+               Datum obrade
+       03.10.2026
+   5. 03.10.2026                                     3.500,00                       -2.316,32
+       Transfer: nalog za placanje stan
+       Poziv za reklamaciju:
+       44444-4
+               Datum obrade
+       03.10.2026
+ UKUPNO ZA                                                                 Ukupno
+  Ukupno uplata: 4                                                        3.566,32
+  Ukupno isplata: 1                                                                          250,00
+  Prethodno stanje:                           1.000,00
+  Novo stanje:                                -2.316,32

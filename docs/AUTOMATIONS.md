@@ -42,9 +42,45 @@ on conflict (household_id, source_ref) where source_ref <> '' do nothing;
 Privacy: bill details and account numbers never go in this repository. They live only in your Supabase project,
 which is protected by row-level security.
 
-## Monthly bank statements
+## Monthly bank statements (automatic import)
 
-BBI and Intesa email a statement PDF every month. These are for **reconciliation**, not the inbox: compare the
-closing balance with the app's account balance, and list statement lines that have no matching entry. Importing them
-automatically is the "bank statement import" item the spec marks as Later; it needs a PDF parser per bank and matching
-against manual entries.
+BBI and Intesa each email a PDF statement every month. The statement importer reads them, matches every line against
+what you already logged, adds what is missing, and tells you whether the app agrees with the bank.
+
+**What it does with each line**
+
+| Line | Result |
+|---|---|
+| Same amount as something you logged within 3 days (same account, or an entry with no account) | **Matched**: linked, nothing added. An entry with no account gets the bank's account. |
+| Not logged by anyone | **Imported** as an expense or income on the right account, labelled `bank`. Fees go to "Fees and interest". Other categories are filled by the app's memory, rules and Claude on the next sync. |
+| Transfers (credit card repayments, payments to a person) and anything of 2,000 KM or more | **Held for review**: not added, so a 34,000 KM transfer cannot distort the month. Each is listed and can be imported or ignored. |
+| Already imported before | Skipped. Importing the same statement twice does nothing. |
+
+At the end it compares the bank's closing balance with the app's balance for that account on the same date and reports
+the difference. The first time, add `--fix-balance` so the app's starting balance is aligned to the bank.
+
+**Safety checks.** The parser refuses to produce SQL unless the statement adds up: every running balance, the closing
+balance, the amount printed on each line (BBI), and the footer totals (BBI) all have to agree. If a bank changes its
+layout the check fails loudly instead of importing wrong numbers.
+
+**Run it by hand**
+```sh
+python3 scripts/statements/import_statement.py statement.pdf --check                      # verify only
+python3 scripts/statements/import_statement.py statement.pdf --household <uuid> > import.sql   # then run import.sql
+```
+Run the SQL with the Supabase connector or the SQL editor. The import functions are admin-only; the app cannot call them.
+Held lines are resolved with `select public.resolve_bank_line('<line id>', 'import');` (or `'ignore'`).
+
+**Run it automatically (monthly, in this Claude project).** A scheduled task does these steps:
+1. Search Gmail for statements from `izvodi@intesasanpaolobanka.ba` and `eizvodi@bbi.ba` from the last 35 days.
+2. Download each PDF attachment (for Intesa the one named like the account number, not the "INFO letak").
+3. `import_statement.py <pdf> --check`; stop and report if it says PROBLEMS.
+4. `import_statement.py <pdf> --household <uuid>` and run the SQL with `execute_sql`.
+5. Report: matched, imported, held (with the held lines), and the balance difference. Never print account numbers.
+
+**Adding another bank or a credit card statement** means one more parser module (`scripts/statements/<bank>.py`) and a
+synthetic fixture in `tests/fixtures`. Send one statement and the parser can be written the same way: header, rows,
+and a check that the numbers add up.
+
+**Privacy.** Statements and transactions stay in your Supabase project. The repository contains only code and invented
+test data.
