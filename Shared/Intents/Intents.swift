@@ -119,7 +119,7 @@ struct LogExpenseIntent: AppIntent {
         LastLogged.record(id: e.id, name: item)
         let category = ExpenseStore.categoryName(for: e, in: context)
         let summary = Money.format(fening: fening) + (category.map { " · \($0)" } ?? "")
-        return .result(dialog: "Logged \(summary)")
+        return .result(dialog: IntentDialog(stringLiteral: "Logged " + summary))
     }
 }
 
@@ -160,7 +160,7 @@ struct LogFromTextIntent: AppIntent {
             context.insert(income)
             try? context.save()
             ExpenseStore.reloadWidgets()
-            return .result(dialog: "Logged income \(Money.format(fening: parsed.amountFening))")
+            return .result(dialog: IntentDialog(stringLiteral: "Logged income " + Money.format(fening: parsed.amountFening)))
 
         case .expense:
             // The same payment is often also typed by hand: skip it if one with this amount was saved in the last 20 minutes.
@@ -170,7 +170,7 @@ struct LogFromTextIntent: AppIntent {
                 predicate: #Predicate { !$0.deleted && $0.amountFening == amount && $0.occurredAt > cutoff }
             ))) ?? []
             if !recent.isEmpty {
-                return .result(dialog: "Already logged \(Money.format(fening: amount)).")
+                return .result(dialog: IntentDialog(stringLiteral: "Already logged " + Money.format(fening: amount) + "."))
             }
             let e = ExpenseStore.add(
                 item: parsed.merchant ?? "Card payment", amountFening: amount,
@@ -178,7 +178,8 @@ struct LogFromTextIntent: AppIntent {
             )
             LastLogged.record(id: e.id, name: e.item)
             let category = ExpenseStore.categoryName(for: e, in: context)
-            return .result(dialog: "Logged \(Money.format(fening: amount))" + (category.map { " · \($0)" } ?? ""))
+            let message = "Logged " + Money.format(fening: amount) + (category.map { " · " + $0 } ?? "")
+            return .result(dialog: IntentDialog(stringLiteral: message))
         }
     }
 }
