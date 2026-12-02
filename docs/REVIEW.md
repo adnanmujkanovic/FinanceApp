@@ -67,6 +67,7 @@ Things still missing that a user of those apps would notice, and the call made:
 | Bank SMS to expense | **Added later**: Shortcuts action with a permissive parser (see docs/AUTOMATIONS.md); tuned on invented samples, not real messages |
 | Bills from email | **Added later**: bills inbox filled by a Claude scan of Gmail |
 | Receipt photo / screenshot to expense | Not added: Later in the spec; needs a vision call in a second Edge Function |
+| Payment-order approval emails | **Added later**: recorded as expenses at once, closes a bill with the same amount, links to the statement line later (see docs/AUTOMATIONS.md) |
 | Bank statement import (PDF) | **Added later**: parsers for BBI and Intesa current-account statements, matched against manual entries, with a balance check (see docs/AUTOMATIONS.md). Credit card statements and other banks need their own parser |
 | Apple Watch | Not added: Later |
 | Multi-currency | Out of scope in the spec |

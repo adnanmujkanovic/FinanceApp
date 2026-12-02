@@ -42,6 +42,28 @@ on conflict (household_id, source_ref) where source_ref <> '' do nothing;
 Privacy: bill details and account numbers never go in this repository. They live only in your Supabase project,
 which is protected by row-level security.
 
+## Payment-order notices ("Obavjestenje o odobrenju naloga")
+
+When you approve a payment in BBI (mBBI@bbi.ba) or Intesa (elba@intesasanpaolobanka.ba), the bank emails a notice with
+the order number, time and amount. These arrive within minutes, days before the monthly statement, so they are the
+earliest record of money leaving. They are imported like this:
+
+| Notice | Result |
+|---|---|
+| Approved order | Recorded at once as an expense on that bank's account, named "Payment order <no>" (the email has no recipient), label `order`. |
+| ...and a bill in the bills inbox has exactly the same amount | The bill is closed as paid and the expense takes the vendor's name. |
+| ...and the monthly statement later has the matching transfer | The line links to the order (instead of being held for review as a duplicate) and the expense is renamed after the recipient. |
+| Rejected order ("ne može biti izvršen") | Recorded, but creates no expense. Worth a look: the money did not move. |
+| Same notice twice | Ignored. |
+
+```sh
+python3 scripts/statements/import_notice.py --household <uuid> --sender mBBI@bbi.ba < email_body.txt   # prints the SQL
+```
+
+In the automated run, step 1 also searches for these notices (subject "Obavjestenje o odobrenju naloga" and
+"Obavijest o odbijenom nalogu", last 7 days), feeds each body to `import_notice.py`, and runs the SQL. A payment order that
+is rejected is reported in the summary because it may mean a bill was not paid.
+
 ## Monthly bank statements (automatic import)
 
 BBI and Intesa each email a PDF statement every month. The statement importer reads them, matches every line against
