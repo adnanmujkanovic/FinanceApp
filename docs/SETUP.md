@@ -52,6 +52,10 @@ SUPABASE_ANON_KEY = <publishable key from Project Settings → API>
 The publishable key is designed to ship inside apps; row-level security is what protects the data.
 Never put the service-role key here.
 
+> **Free Apple ID (simulator) builds:** the project does not request the Sign in with Apple capability, because
+> personal teams cannot use it. The app builds and runs in the iOS simulator; sign-in with Apple (and so sync) stays off
+> until the paid account is active and the two commented lines in `project.yml` are restored.
+
 ## 5. Build and install
 
 ```sh

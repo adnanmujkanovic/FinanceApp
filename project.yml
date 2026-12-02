@@ -53,8 +53,11 @@ targets:
       properties:
         com.apple.security.application-groups:
           - group.com.example.financeapp
-        com.apple.developer.applesignin:
-          - Default
+        # Sign in with Apple needs the paid Apple Developer account. Personal (free) teams cannot sign it, so it is
+        # left out for now. Once the paid account is active, add these two lines back under `properties:` and re-run
+        # `xcodegen generate`:
+        #   com.apple.developer.applesignin:
+        #     - Default
 
   FinanceWidgets:
     type: app-extension
