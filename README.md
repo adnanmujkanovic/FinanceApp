@@ -32,7 +32,7 @@ Before running on a device:
 
 1. Change the bundle id prefix in `project.yml` (`com.example`) to your own.
 2. Change the App Group (`group.com.example.financeapp`) in `project.yml` **and**
-   `AppGroup.identifier` in `FinanceApp/Data/ExpenseStore.swift` to match.
+   `AppGroup.identifier` in `Shared/Data/ExpenseStore.swift` to match.
 3. Pick your team under Signing & Capabilities.
 
 ## Entry points (week 2)
