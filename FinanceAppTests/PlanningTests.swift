@@ -1,0 +1,179 @@
+import XCTest
+@testable import FinanceApp
+
+private func date(_ y: Int, _ m: Int, _ d: Int, _ h: Int = 12) -> Date {
+    var cal = Calendar(identifier: .gregorian)
+    cal.timeZone = TimeZone(identifier: "Europe/Sarajevo")!
+    return cal.date(from: DateComponents(year: y, month: m, day: d, hour: h))!
+}
+
+private var sarajevo: Calendar {
+    var cal = Calendar(identifier: .gregorian)
+    cal.timeZone = TimeZone(identifier: "Europe/Sarajevo")!
+    return cal
+}
+
+final class MonthStatsTests: XCTestCase {
+    func testSpentByCategoryAndMonthFilter() {
+        let cat = UUID()
+        let list = [
+            Expense(occurredAt: date(2026, 12, 2), item: "a", amountFening: 1000, categoryID: cat),
+            Expense(occurredAt: date(2026, 12, 15), item: "b", amountFening: 500, categoryID: cat),
+            Expense(occurredAt: date(2026, 12, 15), item: "c", amountFening: 250),
+            Expense(occurredAt: date(2026, 11, 30), item: "old", amountFening: 9999, categoryID: cat),
+        ]
+        let spent = MonthStats.spentByCategory(list, in: date(2026, 12, 10), calendar: sarajevo)
+        XCTAssertEqual(spent[cat], 1500)
+        XCTAssertEqual(spent[Optional<UUID>.none], 250)
+    }
+
+    func testDailyTotalsIncludesZeroDays() {
+        let list = [
+            Expense(occurredAt: date(2026, 12, 2), item: "a", amountFening: 100),
+            Expense(occurredAt: date(2026, 12, 2), item: "b", amountFening: 200),
+        ]
+        let days = MonthStats.dailyTotals(list, in: date(2026, 12, 1), calendar: sarajevo)
+        XCTAssertEqual(days.count, 31)
+        XCTAssertEqual(days[1].total, 300)
+        XCTAssertEqual(days[0].total, 0)
+    }
+
+    func testOverdraftBalanceGoesNegative() {
+        let bbi = Account(name: "BBI", type: .overdraft, overdraftLimitFening: 150_000, openingBalanceFening: 20_000)
+        let list = [
+            Expense(item: "rent", amountFening: 50_000, accountID: bbi.id),
+            Expense(item: "other account", amountFening: 99_999, accountID: UUID()),
+        ]
+        let bal = MonthStats.balance(of: bbi, expenses: list)
+        XCTAssertEqual(bal, -30_000)
+        XCTAssertEqual(MonthStats.overdraftUsage(balanceFening: bal, limitFening: 150_000)!, 0.2, accuracy: 0.0001)
+        XCTAssertNil(MonthStats.overdraftUsage(balanceFening: bal, limitFening: 0))
+    }
+
+    func testProgress() {
+        XCTAssertEqual(MonthStats.progress(spent: 50, budget: 200)!, 0.25, accuracy: 0.0001)
+        XCTAssertNil(MonthStats.progress(spent: 50, budget: 0))
+    }
+}
+
+final class CSVExportTests: XCTestCase {
+    func testHeaderAndRowMatchSpecFormat() {
+        let cash = Account(name: "Cash", type: .cash)
+        let adnan = Member(name: "Adnan")
+        let eating = ExpenseCategory(name: "Eating out/coffee", group: .wants)
+        let id = UUID(uuidString: "6F1C2B9E-0D3A-4A4E-9B1E-2F5F3C7D8A10")!
+        let e = Expense(id: id, occurredAt: date(2026, 12, 2, 9), item: "Coffee", amountFening: 1500,
+                        categoryID: eating.id, accountID: cash.id, memberID: adnan.id)
+        e.updatedAt = Date(timeIntervalSince1970: 1_796_198_531) // 2026-12-02T08:02:11Z
+
+        let csv = CSVExport.make(expenses: [e], categories: [eating], accounts: [cash], members: [adnan])
+        let lines = csv.split(separator: "\n").map(String.init)
+        XCTAssertEqual(lines[0], "date,item,category,amount_bam,account,member,labels,id,updated_at")
+        XCTAssertEqual(lines[1], "2026-12-02,Coffee,Eating out/coffee,15.00,Cash,Adnan,,6f1c2b9e-0d3a-4a4e-9b1e-2f5f3c7d8a10,2026-12-02T08:02:11Z")
+    }
+
+    func testEscapingDeletedAndUncategorized() {
+        let e1 = Expense(occurredAt: date(2026, 12, 2), item: "Bread, milk \"fresh\"", amountFening: 350)
+        e1.labels = ["trip", "gift"]
+        let gone = Expense(item: "deleted", amountFening: 1)
+        gone.deleted = true
+        let csv = CSVExport.make(expenses: [e1, gone], categories: [], accounts: [], members: [])
+        XCTAssertTrue(csv.contains("\"Bread, milk \"\"fresh\"\"\",Uncategorized,3.50,,,trip|gift,"))
+        XCTAssertFalse(csv.contains("deleted"))
+    }
+}
+
+final class PlannedMathTests: XCTestCase {
+    func testDayClampedToMonthLength() {
+        let feb = PlannedMath.dueDate(day: 31, inMonthOf: date(2026, 2, 10), calendar: sarajevo)
+        XCTAssertEqual(sarajevo.component(.day, from: feb), 28)
+    }
+
+    func testNextDueRollsToNextMonth() {
+        let next = PlannedMath.nextDue(day: 5, from: date(2026, 12, 10), calendar: sarajevo)
+        XCTAssertEqual(sarajevo.component(.month, from: next), 1)
+        XCTAssertEqual(sarajevo.component(.day, from: next), 5)
+        let same = PlannedMath.nextDue(day: 10, from: date(2026, 12, 10), calendar: sarajevo)
+        XCTAssertEqual(sarajevo.component(.month, from: same), 12)
+    }
+
+    func testDueSoonWindow() {
+        let now = date(2026, 12, 10)
+        XCTAssertTrue(PlannedMath.isDueSoon(day: 14, within: 7, now: now, calendar: sarajevo))
+        XCTAssertFalse(PlannedMath.isDueSoon(day: 25, within: 7, now: now, calendar: sarajevo))
+        // Day 5 already passed this month: next one is ~26 days away.
+        XCTAssertFalse(PlannedMath.isDueSoon(day: 5, within: 7, now: now, calendar: sarajevo))
+    }
+
+    func testIsPaidMatchesNameInMonth() {
+        let rent = PlannedPayment(name: "Rent", amountFening: 50_000, dayOfMonth: 1)
+        let paid = Expense(occurredAt: date(2026, 12, 1), item: " rent ", amountFening: 50_000)
+        let lastMonth = Expense(occurredAt: date(2026, 11, 1), item: "Rent", amountFening: 50_000)
+        XCTAssertTrue(PlannedMath.isPaid(rent, expenses: [paid], now: date(2026, 12, 10), calendar: sarajevo))
+        XCTAssertFalse(PlannedMath.isPaid(rent, expenses: [lastMonth], now: date(2026, 12, 10), calendar: sarajevo))
+    }
+}
+
+final class NudgeMathTests: XCTestCase {
+    func testThresholds() {
+        XCTAssertNil(NudgeMath.newThreshold(spent: 700, budget: 1000, alreadySent: []))
+        XCTAssertEqual(NudgeMath.newThreshold(spent: 800, budget: 1000, alreadySent: []), 80)
+        XCTAssertNil(NudgeMath.newThreshold(spent: 900, budget: 1000, alreadySent: [80]))
+        XCTAssertEqual(NudgeMath.newThreshold(spent: 1000, budget: 1000, alreadySent: [80]), 100)
+        XCTAssertEqual(NudgeMath.newThreshold(spent: 1500, budget: 1000, alreadySent: []), 100)
+        XCTAssertNil(NudgeMath.newThreshold(spent: 1500, budget: 1000, alreadySent: [80, 100]))
+        XCTAssertNil(NudgeMath.newThreshold(spent: 500, budget: 0, alreadySent: []))
+    }
+}
+
+final class PinnedItemsTests: XCTestCase {
+    func testPinnedComeFirstAndUnknownPinnedKept() {
+        let list = [
+            Expense(occurredAt: date(2026, 12, 1), item: "Coffee", amountFening: 1500),
+            Expense(occurredAt: date(2026, 12, 2), item: "Coffee", amountFening: 1500),
+            Expense(occurredAt: date(2026, 12, 3), item: "Bread", amountFening: 150),
+        ]
+        let top = FrequentItems.top(from: list, limit: 3, pinned: ["bread", "Pharmacy"])
+        XCTAssertEqual(top.map(\.normalized), ["bread", "pharmacy", "coffee"])
+        XCTAssertEqual(top[1].count, 0)
+        XCTAssertFalse(top[1].isFixedPrice)
+    }
+}
+
+final class SyncCodingTests: XCTestCase {
+    func testPostgresTimestampParsing() {
+        let d1 = SyncCoding.date(from: "2026-12-02T08:02:11.123456+00:00")
+        let d2 = SyncCoding.date(from: "2026-12-02T08:02:11+00:00")
+        XCTAssertNotNil(d1); XCTAssertNotNil(d2)
+        XCTAssertEqual(d1!.timeIntervalSince1970, 1_796_198_531.123, accuracy: 0.001)
+    }
+
+    func testDateStringHasNoPlusForQueryStrings() {
+        let s = SyncCoding.string(from: Date(timeIntervalSince1970: 1_796_198_531.5))
+        XCTAssertTrue(s.hasSuffix("Z"))
+        XCTAssertFalse(s.contains("+"))
+    }
+
+    func testOptionalsEncodeAsExplicitNull() throws {
+        let dto = ExpenseDTO(
+            id: UUID(), householdId: UUID(), occurredAt: Date(), item: "x", amountFening: 100, currency: "BAM",
+            categoryId: nil, accountId: nil, memberId: nil, labels: [], note: "", categorySource: "none",
+            confidence: nil, deleted: false, updatedAt: Date()
+        )
+        let json = String(data: try SyncCoding.encoder.encode(dto), encoding: .utf8)!
+        XCTAssertTrue(json.contains("\"category_id\":null"), json)
+        XCTAssertTrue(json.contains("\"household_id\""), json)
+        XCTAssertTrue(json.contains("\"amount_fening\":100"), json)
+    }
+
+    func testDTORoundTrip() throws {
+        let e = Expense(item: "Konzum", amountFening: 1234, categoryID: UUID(), categorySource: .rule, confidence: 1)
+        let hid = UUID()
+        let data = try SyncCoding.encoder.encode(e.dto(hid))
+        let back = try SyncCoding.decoder.decode(ExpenseDTO.self, from: data)
+        XCTAssertEqual(back.id, e.id)
+        XCTAssertEqual(back.householdId, hid)
+        XCTAssertEqual(back.categorySource, "rule")
+        XCTAssertEqual(back.updatedAt.timeIntervalSince1970, e.updatedAt.timeIntervalSince1970, accuracy: 0.002)
+    }
+}

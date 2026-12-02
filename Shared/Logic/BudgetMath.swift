@@ -34,7 +34,29 @@ struct FrequentItem: Identifiable, Equatable {
 
 enum FrequentItems {
     /// Top items by use count; ties broken by most recent use. Entries without item text are ignored.
-    static func top(from expenses: [Expense], limit: Int = 6) -> [FrequentItem] {
+    /// `pinned` item names (set in Settings) come first, in the order given, then the most used.
+    static func top(from expenses: [Expense], limit: Int = 6, pinned: [String] = []) -> [FrequentItem] {
+        let all = ranked(from: expenses)
+        guard !pinned.isEmpty else { return Array(all.prefix(limit)) }
+
+        var result: [FrequentItem] = []
+        for name in pinned {
+            let key = TextNormalizer.normalize(name)
+            guard !key.isEmpty, !result.contains(where: { $0.normalized == key }) else { continue }
+            if let hit = all.first(where: { $0.normalized == key }) {
+                result.append(hit)
+            } else {
+                result.append(FrequentItem(normalized: key, displayName: name, count: 0, lastAmountFening: 0,
+                                           lastCategoryID: nil, isFixedPrice: false))
+            }
+        }
+        for item in all where !result.contains(where: { $0.normalized == item.normalized }) {
+            result.append(item)
+        }
+        return Array(result.prefix(limit))
+    }
+
+    private static func ranked(from expenses: [Expense]) -> [FrequentItem] {
         let live = expenses
             .filter { !$0.deleted && !TextNormalizer.normalize($0.item).isEmpty }
             .sorted { $0.occurredAt > $1.occurredAt }
@@ -61,13 +83,12 @@ enum FrequentItems {
             )
         }
 
-        // `order` is newest-first, and sort is stable in practice via explicit index tiebreak.
+        // `order` is newest-first; the explicit index makes the tiebreak deterministic.
         return items.enumerated()
             .sorted { a, b in
                 if a.element.count != b.element.count { return a.element.count > b.element.count }
                 return a.offset < b.offset
             }
-            .prefix(limit)
             .map(\.element)
     }
 }

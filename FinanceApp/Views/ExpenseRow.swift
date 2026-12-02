@@ -1,7 +1,8 @@
 import SwiftUI
 import SwiftData
 
-/// One entry: item + amount, with an editable category chip and a "Check" badge.
+/// One entry: item + amount, with an editable category chip, a "Check" badge that confirms
+/// Claude's guess when tapped, and label chips.
 struct ExpenseRow: View {
     @Environment(\.modelContext) private var context
     let expense: Expense
@@ -12,27 +13,48 @@ struct ExpenseRow: View {
     private var account: Account? { accounts.first { $0.id == expense.accountID } }
 
     var body: some View {
-        HStack(alignment: .firstTextBaseline) {
-            VStack(alignment: .leading, spacing: 4) {
+        HStack(alignment: .top, spacing: 12) {
+            Image(systemName: category?.icon ?? "questionmark")
+                .font(.callout)
+                .foregroundStyle(category?.group.color ?? .secondary)
+                .frame(width: 32, height: 32)
+                .background(Circle().fill((category?.group.color ?? .secondary).opacity(0.15)))
+                .accessibilityHidden(true)
+
+            VStack(alignment: .leading, spacing: 5) {
                 Text(expense.item.isEmpty ? (category?.name ?? "Expense") : expense.item)
                     .font(.body)
-                HStack(spacing: 6) {
-                    categoryChip
-                    if expense.needsCheck {
-                        Text("Check")
-                            .font(.caption2.weight(.bold))
-                            .padding(.horizontal, 6).padding(.vertical, 2)
-                            .background(Capsule().fill(Color.orange.opacity(0.25)))
-                    }
-                    if let account {
-                        Text(account.name).font(.caption).foregroundStyle(.secondary)
-                    }
+                    .lineLimit(2)
+                // Chips wrap instead of clipping on narrow screens and large Dynamic Type sizes.
+                ViewThatFits(in: .horizontal) {
+                    HStack(spacing: 6) { chips }
+                    VStack(alignment: .leading, spacing: 4) { chips }
                 }
             }
-            Spacer()
+            Spacer(minLength: 8)
             Text(Money.format(fening: expense.amountFening))
+                .font(.body.weight(.medium))
                 .monospacedDigit()
         }
+        .padding(.vertical, 2)
+        .accessibilityElement(children: .combine)
+    }
+
+    @ViewBuilder
+    private var chips: some View {
+        categoryChip
+        if expense.needsCheck {
+            Button {
+                // Accepting teaches the memory tier, exactly like a manual fix.
+                if let category { ExpenseStore.setCategory(expense, to: category, in: context) }
+            } label: {
+                Chip(text: "Check", systemImage: "checkmark.circle", tint: .orange)
+            }
+            .buttonStyle(.plain)
+            .accessibilityHint("Tap to confirm the suggested category")
+        }
+        if let account { Text(account.name).font(.caption).foregroundStyle(.secondary) }
+        ForEach(expense.labels, id: \.self) { Chip(text: $0, systemImage: "tag", tint: .purple) }
     }
 
     private var categoryChip: some View {
@@ -45,10 +67,7 @@ struct ExpenseRow: View {
                 }
             }
         } label: {
-            Text(category?.name ?? "Uncategorized")
-                .font(.caption)
-                .padding(.horizontal, 8).padding(.vertical, 3)
-                .background(Capsule().fill(Color.accentColor.opacity(category == nil ? 0.08 : 0.18)))
+            Chip(text: category?.name ?? "Uncategorized", tint: category?.group.color ?? .secondary)
         }
     }
 }

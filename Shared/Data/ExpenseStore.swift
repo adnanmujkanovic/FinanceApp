@@ -40,7 +40,7 @@ enum LastLogged {
 enum Persistence {
     static let schema = Schema([
         Expense.self, ExpenseCategory.self, Account.self, Member.self,
-        Pot.self, CategoryMemory.self, KeywordRule.self,
+        Pot.self, CategoryMemory.self, KeywordRule.self, PlannedPayment.self,
     ])
 
     static func makeContainer(inMemory: Bool = false) -> ModelContainer {

@@ -1,39 +1,99 @@
 import SwiftUI
 import SwiftData
 
-struct RootView: View {
-    @Environment(\.scenePhase) private var scenePhase
-    @State private var quickAdd: QuickAddPrefill?
+enum AppTab: String, CaseIterable, Identifiable {
+    case today, month, entries, budget, settings
+    var id: String { rawValue }
 
-    var body: some View {
-        TabView {
-            TodayView()
-                .tabItem { Label("Today", systemImage: "sun.max") }
-            MonthView()
-                .tabItem { Label("Month", systemImage: "calendar") }
-            EntriesView()
-                .tabItem { Label("Entries", systemImage: "list.bullet") }
-            SettingsView()
-                .tabItem { Label("Settings", systemImage: "gearshape") }
+    var title: String {
+        switch self {
+        case .today: "Today"
+        case .month: "Month"
+        case .entries: "Entries"
+        case .budget: "Budget"
+        case .settings: "Settings"
         }
-        .overlay(alignment: .bottomTrailing) {
-            Button {
-                quickAdd = QuickAddPrefill(item: "")
-            } label: {
+    }
+
+    var icon: String {
+        switch self {
+        case .today: "sun.max"
+        case .month: "calendar"
+        case .entries: "list.bullet"
+        case .budget: "chart.pie"
+        case .settings: "gearshape"
+        }
+    }
+}
+
+// Screens open quick add through the environment, so the floating "+" lives inside each tab
+// (above the tab bar, and below the sidebar layout on wide screens) without layout guesses.
+struct OpenQuickAdd {
+    var action: (QuickAddPrefill) -> Void = { _ in }
+    func callAsFunction(_ prefill: QuickAddPrefill = QuickAddPrefill(item: "")) { action(prefill) }
+}
+
+private struct OpenQuickAddKey: EnvironmentKey {
+    static let defaultValue = OpenQuickAdd()
+}
+
+extension EnvironmentValues {
+    var openQuickAdd: OpenQuickAdd {
+        get { self[OpenQuickAddKey.self] }
+        set { self[OpenQuickAddKey.self] = newValue }
+    }
+}
+
+struct FloatingAddButton: ViewModifier {
+    @Environment(\.openQuickAdd) private var openQuickAdd
+
+    func body(content: Content) -> some View {
+        content.overlay(alignment: .bottomTrailing) {
+            Button { openQuickAdd() } label: {
                 Image(systemName: "plus")
                     .font(.title2.weight(.semibold))
                     .foregroundStyle(.white)
-                    .frame(width: 56, height: 56)
+                    .frame(width: 58, height: 58)
                     .background(Circle().fill(Color.accentColor))
-                    .shadow(radius: 4, y: 2)
+                    .shadow(color: .black.opacity(0.25), radius: 6, y: 3)
             }
             .accessibilityLabel("Add expense")
-            .padding(.trailing, 20)
-            .padding(.bottom, 64) // clears the tab bar
+            .padding(20)
+        }
+    }
+}
+
+extension View {
+    func floatingAddButton() -> some View { modifier(FloatingAddButton()) }
+}
+
+struct RootView: View {
+    @Environment(\.scenePhase) private var scenePhase
+    @Environment(\.horizontalSizeClass) private var sizeClass
+    @Environment(\.modelContext) private var context
+    @Environment(SyncEngine.self) private var sync
+    @Environment(ToastState.self) private var toast
+    @Environment(AppLock.self) private var lock
+
+    @AppStorage("onboarded", store: AppGroup.defaults) private var onboarded = false
+
+    @State private var tab: AppTab = .today
+    @State private var quickAdd: QuickAddPrefill?
+
+    var body: some View {
+        ZStack {
+            layout
+                .environment(\.openQuickAdd, OpenQuickAdd { quickAdd = $0 })
+                .overlay(alignment: .top) { toastOverlay }
+
+            if lock.isLocked { LockScreen(lock: lock).transition(.opacity) }
         }
         .sheet(item: $quickAdd) { prefill in
             QuickAddSheet(prefill: prefill)
                 .presentationDetents([.large])
+        }
+        .fullScreenCover(isPresented: .init(get: { !onboarded }, set: { _ in })) {
+            OnboardingView { onboarded = true }
         }
         // Widgets and lock screen: financeapp://add?item=Fuel
         .onOpenURL { url in
@@ -44,22 +104,153 @@ struct RootView: View {
         }
         // Control Center, lock-screen control, Action button, Siri "open quick add".
         .onChange(of: scenePhase, initial: true) { _, phase in
-            guard phase == .active, AppGroup.defaults.bool(forKey: "pendingQuickAdd") else { return }
-            AppGroup.defaults.set(false, forKey: "pendingQuickAdd")
-            quickAdd = QuickAddPrefill(item: "")
+            switch phase {
+            case .active:
+                if AppGroup.defaults.bool(forKey: "pendingQuickAdd") {
+                    AppGroup.defaults.set(false, forKey: "pendingQuickAdd")
+                    quickAdd = QuickAddPrefill(item: "")
+                }
+                sync.requestSync()
+                Notifications.evaluateNudges(in: context)
+                Task { await Notifications.rescheduleBillReminders(in: context) }
+            case .background:
+                lock.lockIfNeeded()
+            default:
+                break
+            }
+        }
+        .animation(.easeInOut(duration: 0.2), value: lock.isLocked)
+    }
+
+    @ViewBuilder
+    private var layout: some View {
+        if sizeClass == .regular {
+            NavigationSplitView {
+                List(AppTab.allCases, selection: Binding<AppTab?>(get: { tab }, set: { if let v = $0 { tab = v } })) { t in
+                    Label(t.title, systemImage: t.icon).tag(t)
+                }
+                .navigationTitle("Finance")
+            } detail: {
+                screen(tab)
+            }
+        } else {
+            TabView(selection: $tab) {
+                ForEach(AppTab.allCases) { t in
+                    screen(t)
+                        .tabItem { Label(t.title, systemImage: t.icon) }
+                        .tag(t)
+                }
+            }
+        }
+    }
+
+    @ViewBuilder
+    private func screen(_ t: AppTab) -> some View {
+        switch t {
+        case .today: TodayView()
+        case .month: MonthView()
+        case .entries: EntriesView()
+        case .budget: BudgetView()
+        case .settings: SettingsView()
+        }
+    }
+
+    @ViewBuilder
+    private var toastOverlay: some View {
+        if let id = toast.expenseID {
+            ToastView(expenseID: id)
+                .padding(.horizontal, 16)
+                .padding(.top, 6)
+                .transition(.move(edge: .top).combined(with: .opacity))
         }
     }
 }
 
-struct MonthView: View {
+// MARK: - Toast
+
+/// "Saved 15 KM · Coffee" with the category as an editable chip, shown after quick add.
+/// The category is resolved on save, so this is where the family sees it and fixes it.
+struct ToastView: View {
+    @Environment(\.modelContext) private var context
+    @Environment(ToastState.self) private var toast
+
+    @Query private var matches: [Expense]
+    @Query(sort: \ExpenseCategory.sortOrder) private var categories: [ExpenseCategory]
+
+    init(expenseID: UUID) {
+        _matches = Query(filter: #Predicate<Expense> { $0.id == expenseID })
+    }
+
     var body: some View {
-        NavigationStack {
-            ContentUnavailableView(
-                "Month view",
-                systemImage: "chart.bar",
-                description: Text("Spent vs budget per category arrives in week 4.")
-            )
-            .navigationTitle("Month")
+        if let e = matches.first {
+            let category = categories.first { $0.id == e.categoryID }
+            HStack(spacing: 10) {
+                Image(systemName: "checkmark.circle.fill").foregroundStyle(.green)
+                VStack(alignment: .leading, spacing: 2) {
+                    Text("Saved \(Money.format(fening: e.amountFening))")
+                        .font(.subheadline.weight(.semibold))
+                    if !e.item.isEmpty { Text(e.item).font(.caption).foregroundStyle(.secondary).lineLimit(1) }
+                }
+                Spacer(minLength: 8)
+                Menu {
+                    ForEach(categories.filter { !$0.archived }) { c in
+                        Button {
+                            ExpenseStore.setCategory(e, to: c, in: context)
+                            toast.dismiss()
+                        } label: { Label(c.name, systemImage: c.icon) }
+                    }
+                } label: {
+                    Chip(text: category?.name ?? "Pick category", systemImage: "chevron.up.chevron.down",
+                         tint: category?.group.color ?? .secondary)
+                }
+                Button { toast.dismiss() } label: { Image(systemName: "xmark").font(.caption.weight(.bold)) }
+                    .buttonStyle(.plain).foregroundStyle(.secondary)
+                    .accessibilityLabel("Dismiss")
+            }
+            .padding(12)
+            .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+            .shadow(color: .black.opacity(0.12), radius: 8, y: 3)
+            .readableWidth(560)
         }
+    }
+}
+
+// MARK: - Onboarding
+
+struct OnboardingView: View {
+    @Environment(\.modelContext) private var context
+    @Query(sort: \Member.name) private var members: [Member]
+    @State private var name = ""
+    let finish: () -> Void
+
+    var body: some View {
+        VStack(spacing: 24) {
+            Spacer()
+            Image(systemName: "plus.circle.fill").font(.system(size: 64)).foregroundStyle(Color.accentColor)
+            Text("Log a spend in 5 seconds").font(.largeTitle.bold()).multilineTextAlignment(.center)
+            Text("Amount first, one tap to save. Categories fill themselves, widgets and Siri work offline, and your family sees the same numbers.")
+                .multilineTextAlignment(.center).foregroundStyle(.secondary)
+            TextField("Your name", text: $name)
+                .textFieldStyle(.roundedBorder)
+                .textContentType(.givenName)
+                .submitLabel(.done)
+            Button {
+                if let me = members.first, !name.trimmingCharacters(in: .whitespaces).isEmpty {
+                    me.name = name.trimmingCharacters(in: .whitespaces)
+                    me.updatedAt = .now
+                    me.needsSync = true
+                    try? context.save()
+                }
+                finish()
+            } label: {
+                Text("Get started").font(.headline).frame(maxWidth: .infinity).padding(.vertical, 6)
+            }
+            .buttonStyle(.borderedProminent)
+            Text("Sign in to sync with your partner later in Settings.")
+                .font(.footnote).foregroundStyle(.secondary)
+            Spacer()
+        }
+        .padding(28)
+        .readableWidth(460)
     }
 }

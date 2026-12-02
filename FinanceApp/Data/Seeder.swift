@@ -29,11 +29,8 @@ enum Seeder {
         let count = (try? context.fetchCount(FetchDescriptor<ExpenseCategory>())) ?? 0
         guard count == 0 else { return }
 
-        var byName: [String: ExpenseCategory] = [:]
         for (i, c) in categories.enumerated() {
-            let cat = ExpenseCategory(name: c.name, group: c.group, icon: c.icon, sortOrder: i)
-            context.insert(cat)
-            byName[c.name] = cat
+            context.insert(ExpenseCategory(name: c.name, group: c.group, icon: c.icon, sortOrder: i))
         }
 
         context.insert(Account(name: "Cash", type: .cash, sortOrder: 0))
@@ -46,13 +43,22 @@ enum Seeder {
             AppGroup.defaults.set(me.id.uuidString, forKey: "currentMemberID")
         }
 
+        try? context.save() // so the rules below can look categories up by name
+        seedKeywordRules(in: context)
+        try? context.save()
+        ExpenseStore.reloadWidgets()
+    }
+
+    /// Starter keyword rules, matched to categories by name. Idempotent; also used after joining a household.
+    static func seedKeywordRules(in context: ModelContext) {
+        guard ((try? context.fetchCount(FetchDescriptor<KeywordRule>())) ?? 0) == 0 else { return }
+        let cats = (try? context.fetch(FetchDescriptor<ExpenseCategory>())) ?? []
+        let byName = Dictionary(cats.map { ($0.name, $0) }, uniquingKeysWith: { a, _ in a })
         for (categoryName, keywords) in StarterRules.byCategoryName {
             guard let cat = byName[categoryName] else { continue }
             for k in keywords {
                 context.insert(KeywordRule(keyword: TextNormalizer.normalize(k), categoryID: cat.id))
             }
         }
-        try? context.save()
-        ExpenseStore.reloadWidgets()
     }
 }

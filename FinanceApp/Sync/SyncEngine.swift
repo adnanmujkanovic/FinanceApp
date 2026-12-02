@@ -1,0 +1,306 @@
+import Foundation
+import Network
+import Observation
+import SwiftData
+
+/// Local-first sync: every save lands in SwiftData first, then rows flagged `needsSync` are upserted
+/// to Supabase and newer remote rows are merged in. Conflicts resolve by latest `updated_at` per row
+/// (the server also enforces this with the keep_newer trigger).
+@Observable
+@MainActor
+final class SyncEngine {
+    enum Status: Equatable {
+        case idle
+        case syncing
+        case offline
+        case failed(String)
+    }
+
+    private(set) var status: Status = .idle
+    private(set) var lastSyncAt: Date?
+    private(set) var isOnline = true
+
+    let auth: AuthService
+    private let container: ModelContainer
+    private var running = false
+    private var runAgain = false
+    private var debounce: Task<Void, Never>?
+    private let monitor = NWPathMonitor()
+    private static let pageSize = 1000
+    /// Tolerance so a row echoed back by the server (millisecond precision) never looks newer.
+    private static let epsilon: TimeInterval = 0.002
+
+    init(auth: AuthService, container: ModelContainer) {
+        self.auth = auth
+        self.container = container
+        lastSyncAt = AppGroup.defaults.object(forKey: "lastSyncAt") as? Date
+    }
+
+    // MARK: Triggers
+
+    /// Call once at launch: watches connectivity and local saves.
+    func start() {
+        monitor.pathUpdateHandler = { [weak self] path in
+            Task { @MainActor in
+                guard let self else { return }
+                let online = path.status == .satisfied
+                let cameOnline = online && !self.isOnline
+                self.isOnline = online
+                if !online, self.status != .syncing { self.status = .offline }
+                if cameOnline { self.requestSync() }
+            }
+        }
+        monitor.start(queue: DispatchQueue(label: "sync.network"))
+
+        NotificationCenter.default.addObserver(
+            forName: ModelContext.didSave, object: nil, queue: .main
+        ) { [weak self] _ in
+            Task { @MainActor in self?.requestSync(after: 1.5) }
+        }
+        requestSync()
+    }
+
+    /// Debounced; safe to call as often as you like.
+    func requestSync(after delay: TimeInterval = 0.3) {
+        guard auth.isSignedIn, auth.hasHousehold else { return }
+        debounce?.cancel()
+        debounce = Task { [weak self] in
+            try? await Task.sleep(for: .seconds(delay))
+            guard !Task.isCancelled else { return }
+            await self?.syncNow()
+        }
+    }
+
+    // MARK: Sync
+
+    func syncNow() async {
+        guard auth.isSignedIn, let household = auth.householdID else { return }
+        guard isOnline else { status = .offline; return }
+        if running { runAgain = true; return }
+        running = true
+        status = .syncing
+        defer { running = false }
+
+        repeat {
+            runAgain = false
+            let context = ModelContext(container)
+            context.autosaveEnabled = false
+            do {
+                try await push(household: household, context: context)
+                try await pull(household: household, context: context)
+                try context.save()
+                await categorizePending(context: context)
+                lastSyncAt = .now
+                AppGroup.defaults.set(lastSyncAt, forKey: "lastSyncAt")
+                status = .idle
+                ExpenseStore.reloadWidgets()
+            } catch let e as APIError where e.status == 0 {
+                status = .offline
+            } catch is URLError {
+                status = .offline
+            } catch {
+                status = .failed(error.localizedDescription)
+            }
+        } while runAgain && status == .idle
+    }
+
+    // MARK: Push
+
+    private func push(household: UUID, context: ModelContext) async throws {
+        let token = try await auth.validAccessToken()
+
+        try await pushTable("members", Member.self, context, token) { $0.dto(household) }
+        try await pushTable("accounts", Account.self, context, token) { $0.dto(household) }
+        try await pushTable("categories", ExpenseCategory.self, context, token) { $0.dto(household) }
+        try await pushTable("pots", Pot.self, context, token) { $0.dto(household) }
+        try await pushTable("planned_payments", PlannedPayment.self, context, token) { $0.dto(household) }
+        try await pushTable("expenses", Expense.self, context, token) { $0.dto(household) }
+        try await pushTable("category_memory", CategoryMemory.self, context, token, onConflict: "household_id,normalized_item") {
+            $0.dto(household)
+        }
+    }
+
+    /// Anything with a needsSync flag; abstracts over the models for the generic push.
+    private func pushTable<M: PersistentModel & SyncFlagged, D: Encodable>(
+        _ table: String,
+        _ type: M.Type,
+        _ context: ModelContext,
+        _ token: String,
+        onConflict: String = "id",
+        map: (M) -> D
+    ) async throws {
+        // Filtered in memory: #Predicate cannot see through the generic SyncFlagged requirement.
+        let dirty = try context.fetch(FetchDescriptor<M>()).filter { $0.needsSync }
+        guard !dirty.isEmpty else { return }
+
+        let snapshot = dirty.map { ($0, $0.updatedAt) }
+        for chunk in stride(from: 0, to: dirty.count, by: 200).map({ Array(dirty[$0 ..< min($0 + 200, dirty.count)]) }) {
+            let body = try SyncCoding.encoder.encode(chunk.map(map))
+            _ = try await SupabaseAPI.send(
+                "POST", path: "rest/v1/\(table)",
+                query: [URLQueryItem(name: "on_conflict", value: onConflict)],
+                body: body, token: token,
+                headers: ["Prefer": "resolution=merge-duplicates,return=minimal"]
+            )
+        }
+        // Rows edited while the request was in flight stay dirty.
+        for (row, sentAt) in snapshot where row.updatedAt == sentAt { row.needsSync = false }
+    }
+
+    // MARK: Pull
+
+    private func pull(household: UUID, context: ModelContext) async throws {
+        let token = try await auth.validAccessToken()
+
+        try await pullTable("members", MemberDTO.self, context, token, household,
+                            key: { $0.id }, existing: Member.self,
+                            make: { Member($0) }, update: { $0.apply($1) }, stamp: { $0.updatedAt })
+        try await pullTable("accounts", AccountDTO.self, context, token, household,
+                            key: { $0.id }, existing: Account.self,
+                            make: { Account($0) }, update: { $0.apply($1) }, stamp: { $0.updatedAt })
+        try await pullTable("categories", CategoryDTO.self, context, token, household,
+                            key: { $0.id }, existing: ExpenseCategory.self,
+                            make: { ExpenseCategory($0) }, update: { $0.apply($1) }, stamp: { $0.updatedAt })
+        try await pullTable("pots", PotDTO.self, context, token, household,
+                            key: { $0.id }, existing: Pot.self,
+                            make: { Pot($0) }, update: { $0.apply($1) }, stamp: { $0.updatedAt })
+        try await pullTable("planned_payments", PlannedPaymentDTO.self, context, token, household,
+                            key: { $0.id }, existing: PlannedPayment.self,
+                            make: { PlannedPayment($0) }, update: { $0.apply($1) }, stamp: { $0.updatedAt })
+        try await pullTable("expenses", ExpenseDTO.self, context, token, household,
+                            key: { $0.id }, existing: Expense.self,
+                            make: { Expense($0) }, update: { $0.apply($1) }, stamp: { $0.updatedAt })
+        try await pullMemory(context, token, household)
+    }
+
+    private func cursorKey(_ table: String, _ household: UUID) -> String { "pull.\(household.uuidString).\(table)" }
+
+    private func pullTable<D: Decodable, M: PersistentModel & SyncFlagged, K: Hashable>(
+        _ table: String,
+        _ dto: D.Type,
+        _ context: ModelContext,
+        _ token: String,
+        _ household: UUID,
+        key: @escaping (M) -> K,
+        existing: M.Type,
+        make: (D) -> M,
+        update: (M, D) -> Void,
+        stamp: (D) -> Date
+    ) async throws where D: Identifiable, D.ID == K {
+        let cursor = cursorKey(table, household)
+        let since = AppGroup.defaults.string(forKey: cursor)
+        let rows: [D] = try await fetchPages(table, since: since, token: token, household: household)
+        guard !rows.isEmpty else { return }
+
+        var local: [K: M] = [:]
+        for m in try context.fetch(FetchDescriptor<M>()) { local[key(m)] = m }
+
+        var newest = since.flatMap(SyncCoding.date(from:)) ?? .distantPast
+        for d in rows {
+            let remoteDate = stamp(d)
+            if remoteDate > newest { newest = remoteDate }
+            if let m = local[d.id] {
+                // Remote wins only if strictly newer; a newer local edit is pushed next round.
+                if remoteDate.timeIntervalSince(m.updatedAt) > Self.epsilon { update(m, d) }
+                else if abs(remoteDate.timeIntervalSince(m.updatedAt)) <= Self.epsilon { m.needsSync = false }
+            } else {
+                context.insert(make(d))
+            }
+        }
+        AppGroup.defaults.set(SyncCoding.string(from: newest), forKey: cursor)
+    }
+
+    private func pullMemory(_ context: ModelContext, _ token: String, _ household: UUID) async throws {
+        let cursor = cursorKey("category_memory", household)
+        let since = AppGroup.defaults.string(forKey: cursor)
+        let rows: [MemoryDTO] = try await fetchPages("category_memory", since: since, token: token, household: household)
+        guard !rows.isEmpty else { return }
+
+        var local: [String: CategoryMemory] = [:]
+        for m in try context.fetch(FetchDescriptor<CategoryMemory>()) { local[m.normalizedItem] = m }
+
+        var newest = since.flatMap(SyncCoding.date(from:)) ?? .distantPast
+        for d in rows {
+            if d.updatedAt > newest { newest = d.updatedAt }
+            if let m = local[d.normalizedItem] {
+                if d.updatedAt.timeIntervalSince(m.updatedAt) > Self.epsilon { m.apply(d) }
+            } else {
+                context.insert(CategoryMemory(d))
+            }
+        }
+        AppGroup.defaults.set(SyncCoding.string(from: newest), forKey: cursor)
+    }
+
+    private func fetchPages<D: Decodable>(_ table: String, since: String?, token: String, household: UUID) async throws -> [D] {
+        var all: [D] = []
+        var offset = 0
+        while true {
+            var query = [
+                URLQueryItem(name: "household_id", value: "eq.\(household.uuidString.lowercased())"),
+                URLQueryItem(name: "order", value: "updated_at.asc"),
+                URLQueryItem(name: "limit", value: String(Self.pageSize)),
+                URLQueryItem(name: "offset", value: String(offset)),
+            ]
+            // gte (not gt) so rows sharing the cursor's timestamp are never skipped; merging is idempotent.
+            if let since { query.append(URLQueryItem(name: "updated_at", value: "gte.\(since)")) }
+            let data = try await SupabaseAPI.send("GET", path: "rest/v1/\(table)", query: query, token: token)
+            let page = try SyncCoding.decoder.decode([D].self, from: data)
+            all.append(contentsOf: page)
+            if page.count < Self.pageSize { break }
+            offset += Self.pageSize
+        }
+        return all
+    }
+
+    // MARK: Claude categorization (tier 3)
+
+    /// Entries the device could not resolve (no memory, no rule) go to the Edge Function once online.
+    func categorizePending(context: ModelContext) async {
+        guard let token = try? await auth.validAccessToken() else { return }
+        let pending = (try? context.fetch(FetchDescriptor<Expense>(
+            predicate: #Predicate { $0.deleted == false && $0.categoryID == nil && $0.item != "" }
+        ))) ?? []
+
+        for e in pending.prefix(20) where e.categorySource == .none {
+            struct Req: Encodable { let item: String; let amountFening: Int; let occurredAt: Date }
+            struct Res: Decodable { let categoryId: UUID?; let confidence: Double? }
+            guard let body = try? SyncCoding.encoder.encode(Req(item: e.item, amountFening: e.amountFening, occurredAt: e.occurredAt)),
+                  let data = try? await SupabaseAPI.send("POST", path: "functions/v1/categorize", body: body, token: token),
+                  let res = try? SyncCoding.decoder.decode(Res.self, from: data),
+                  let id = res.categoryId
+            else { continue }
+
+            let confidence = res.confidence ?? 0
+            e.categoryID = id
+            e.categorySource = .claude
+            e.confidence = confidence
+            ExpenseStore.touch(e)
+            // A confident answer is accepted implicitly; a low one waits for "Check" to be confirmed.
+            if confidence >= Expense.checkThreshold {
+                ExpenseStore.remember(item: e.item, categoryID: id, in: context)
+            }
+        }
+        if context.hasChanges { try? context.save() }
+    }
+}
+
+/// Lets the sync engine treat all synced models uniformly.
+protocol SyncFlagged: AnyObject {
+    var needsSync: Bool { get set }
+    var updatedAt: Date { get }
+}
+
+extension Expense: SyncFlagged {}
+extension ExpenseCategory: SyncFlagged {}
+extension Account: SyncFlagged {}
+extension Member: SyncFlagged {}
+extension Pot: SyncFlagged {}
+extension PlannedPayment: SyncFlagged {}
+extension CategoryMemory: SyncFlagged {}
+
+extension MemberDTO: Identifiable {}
+extension AccountDTO: Identifiable {}
+extension CategoryDTO: Identifiable {}
+extension PotDTO: Identifiable {}
+extension PlannedPaymentDTO: Identifiable {}
+extension ExpenseDTO: Identifiable {}

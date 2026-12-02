@@ -48,7 +48,7 @@ struct WidgetSnapshot: Equatable {
         let before = spentMonth - spentToday
         let allowance = BudgetMath.dailyAllowance(budgetFening: budget, spentBeforeTodayFening: before, daysRemaining: days)
 
-        let items = FrequentItems.top(from: expenses, limit: 5).map {
+        let items = FrequentItems.top(from: expenses, limit: 5, pinned: AppGroup.defaults.stringArray(forKey: "pinnedItems") ?? []).map {
             WidgetItem(
                 name: $0.displayName,
                 amountFening: $0.isFixedPrice ? $0.lastAmountFening : 0,

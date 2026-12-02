@@ -14,6 +14,7 @@ struct QuickAddSheet: View {
 
     @Environment(\.modelContext) private var context
     @Environment(\.dismiss) private var dismiss
+    @Environment(ToastState.self) private var toast
 
     @Query(filter: #Predicate<Expense> { !$0.deleted }, sort: \Expense.occurredAt, order: .reverse)
     private var expenses: [Expense]
@@ -111,6 +112,7 @@ struct QuickAddSheet: View {
             .padding(.horizontal)
             .padding(.bottom, 8)
         }
+        .readableWidth(480)
         .onAppear {
             accountID = UUID(uuidString: lastAccountID) ?? accounts.first?.id
             if let prefill {
@@ -125,7 +127,7 @@ struct QuickAddSheet: View {
             .split(separator: ",")
             .map { $0.trimmingCharacters(in: .whitespaces) }
             .filter { !$0.isEmpty }
-        ExpenseStore.add(
+        let saved = ExpenseStore.add(
             item: item,
             amountFening: amount.fening,
             accountID: accountID,
@@ -136,6 +138,8 @@ struct QuickAddSheet: View {
             in: context
         )
         if let accountID { lastAccountID = accountID.uuidString }
+        Haptics.success()
+        toast.show(saved.id)
         dismiss()
     }
 

@@ -1,0 +1,5 @@
+// Supabase project settings. Fill these in, then re-run `xcodegen generate` and rebuild.
+// Host only, no https:// (xcconfig treats // as a comment). Example: abcdefghij.supabase.co
+SUPABASE_HOST =
+// The project's publishable (anon) key. Safe to ship in the app; row-level security protects the data.
+SUPABASE_ANON_KEY =

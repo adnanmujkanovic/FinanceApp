@@ -3,25 +3,40 @@ import SwiftData
 
 struct SettingsView: View {
     @Environment(\.modelContext) private var context
+    @Environment(AuthService.self) private var auth
+    @Environment(SyncEngine.self) private var sync
+    @Environment(AppLock.self) private var lock
 
-    @Query(sort: \Account.sortOrder) private var accounts: [Account]
-    @Query(sort: \ExpenseCategory.sortOrder) private var categories: [ExpenseCategory]
     @Query(sort: \Member.name) private var members: [Member]
+    @Query(filter: #Predicate<Expense> { !$0.deleted }) private var expenses: [Expense]
+    @Query(sort: \ExpenseCategory.sortOrder) private var categories: [ExpenseCategory]
+    @Query(sort: \Account.sortOrder) private var accounts: [Account]
 
     @AppStorage("currentMemberID", store: AppGroup.defaults) private var currentMemberID = ""
     @State private var newMemberName = ""
+    @State private var nudges = Notifications.nudgesEnabled
+    @State private var notificationsDenied = false
 
     var body: some View {
         NavigationStack {
             Form {
-                Section("Who am I") {
+                Section("Sync") {
+                    NavigationLink {
+                        SyncSettingsView()
+                    } label: {
+                        HStack {
+                            Label("Family sync", systemImage: "arrow.triangle.2.circlepath")
+                            Spacer()
+                            Text(syncSummary).font(.caption).foregroundStyle(.secondary)
+                        }
+                    }
+                }
+
+                Section("People") {
                     Picker("Logging as", selection: $currentMemberID) {
                         Text("Unset").tag("")
                         ForEach(members) { m in Text(m.name).tag(m.id.uuidString) }
                     }
-                }
-
-                Section("Members") {
                     ForEach(members) { m in
                         TextField("Name", text: Binding(
                             get: { m.name },
@@ -40,38 +55,73 @@ struct SettingsView: View {
                     }
                 }
 
-                Section("Accounts") {
-                    ForEach(accounts) { a in
-                        HStack {
-                            Text(a.name)
-                            Spacer()
-                            Text(a.type.rawValue).foregroundStyle(.secondary)
-                        }
-                    }
+                Section("Manage") {
+                    NavigationLink { AccountsSettings() } label: { Label("Accounts", systemImage: "creditcard") }
+                    NavigationLink { CategoriesSettings() } label: { Label("Categories", systemImage: "square.grid.2x2") }
+                    NavigationLink { RulesSettings() } label: { Label("Keyword rules", systemImage: "text.magnifyingglass") }
+                    NavigationLink { WidgetItemsSettings() } label: { Label("Widget items", systemImage: "square.grid.3x2") }
                 }
 
-                Section("Categories") {
-                    ForEach(categories.filter { !$0.archived }) { c in
-                        HStack {
-                            Label(c.name, systemImage: c.icon)
-                            Spacer()
-                            Text(c.group.rawValue).foregroundStyle(.secondary)
+                Section {
+                    Toggle(isOn: $nudges) { Label("Budget nudges and bill reminders", systemImage: "bell") }
+                        .onChange(of: nudges) { _, on in
+                            Task {
+                                if on {
+                                    let granted = await Notifications.requestAuthorization()
+                                    notificationsDenied = !granted
+                                    nudges = granted
+                                    Notifications.nudgesEnabled = granted
+                                } else {
+                                    Notifications.nudgesEnabled = false
+                                }
+                                await Notifications.rescheduleBillReminders(in: context)
+                            }
                         }
+                    if notificationsDenied {
+                        Text("Notifications are off for this app. Turn them on in the iOS Settings app.")
+                            .font(.footnote).foregroundStyle(.secondary)
                     }
+                    Toggle(isOn: Binding(get: { lock.isEnabled }, set: { lock.setEnabled($0) })) { Label("Lock with Face ID", systemImage: "faceid") }
+                } header: { Text("Alerts and privacy") } footer: {
+                    Text("Nudges fire once when a category passes 80% and 100% of its budget. The lock only covers the app; the lock-screen widget still shows what is left today.")
                 }
 
-                Section("Sync") {
-                    Text("Not connected. Supabase sync arrives in week 3.")
-                        .foregroundStyle(.secondary)
+                Section("Data") {
+                    ShareLink(
+                        item: CSVFile(text: CSVExport.make(expenses: expenses, categories: categories, accounts: accounts, members: members)),
+                        preview: SharePreview("expenses.csv")
+                    ) { Label("Export all entries (CSV)", systemImage: "square.and.arrow.up") }
+                    NavigationLink { RecentlyDeletedView() } label: {
+                        Label("Recently deleted", systemImage: "trash")
+                    }
+                    LabeledContent("Entries", value: "\(expenses.count)")
+                }
+
+                Section("Help") {
+                    Label("Action button: iOS Settings → Action Button → Controls → Log expense", systemImage: "button.programmable")
+                        .font(.footnote)
+                    Label("Siri: say \"Log expense in Finance\", or use the Shortcuts action to pass amount and item.", systemImage: "mic")
+                        .font(.footnote)
                 }
             }
             .navigationTitle("Settings")
+            .readableWidth(720)
             .onAppear {
                 // First launch: log as the only seeded member.
-                if currentMemberID.isEmpty, let first = members.first {
-                    currentMemberID = first.id.uuidString
-                }
+                if currentMemberID.isEmpty, let first = members.first { currentMemberID = first.id.uuidString }
             }
+        }
+        .floatingAddButton()
+    }
+
+    private var syncSummary: String {
+        if !auth.isConfigured { return "Not set up" }
+        if !auth.isSignedIn { return "Signed out" }
+        switch sync.status {
+        case .syncing: return "Syncing…"
+        case .offline: return "Offline"
+        case .failed: return "Error"
+        case .idle: return sync.lastSyncAt.map { "Synced \($0.formatted(.relative(presentation: .named)))" } ?? "Signed in"
         }
     }
 }

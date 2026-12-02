@@ -115,6 +115,7 @@ final class Account {
     var name: String
     var type: AccountType
     var overdraftLimitFening: Int
+    var openingBalanceFening: Int
     var sortOrder: Int
     var updatedAt: Date
     var needsSync: Bool
@@ -124,12 +125,14 @@ final class Account {
         name: String,
         type: AccountType,
         overdraftLimitFening: Int = 0,
+        openingBalanceFening: Int = 0,
         sortOrder: Int = 0
     ) {
         self.id = id
         self.name = name
         self.type = type
         self.overdraftLimitFening = overdraftLimitFening
+        self.openingBalanceFening = openingBalanceFening
         self.sortOrder = sortOrder
         self.updatedAt = .now
         self.needsSync = true
@@ -159,10 +162,12 @@ final class Pot {
     var targetFening: Int
     var monthlyContributionFening: Int
     var balanceFening: Int
+    var archived: Bool
     var updatedAt: Date
     var needsSync: Bool
 
     init(id: UUID = UUID(), name: String, targetFening: Int = 0, monthlyContributionFening: Int = 0) {
+        self.archived = false
         self.id = id
         self.name = name
         self.targetFening = targetFening
@@ -200,5 +205,41 @@ final class KeywordRule {
     init(keyword: String, categoryID: UUID) {
         self.keyword = keyword
         self.categoryID = categoryID
+    }
+}
+
+/// Rent, utilities, phone, kindergarten: a bill that repeats on a day of the month.
+@Model
+final class PlannedPayment {
+    @Attribute(.unique) var id: UUID
+    var name: String
+    var amountFening: Int
+    var categoryID: UUID?
+    var accountID: UUID?
+    var dayOfMonth: Int
+    var remindDaysBefore: Int
+    var active: Bool
+    var updatedAt: Date
+    var needsSync: Bool
+
+    init(
+        id: UUID = UUID(),
+        name: String,
+        amountFening: Int,
+        categoryID: UUID? = nil,
+        accountID: UUID? = nil,
+        dayOfMonth: Int,
+        remindDaysBefore: Int = 1
+    ) {
+        self.id = id
+        self.name = name
+        self.amountFening = amountFening
+        self.categoryID = categoryID
+        self.accountID = accountID
+        self.dayOfMonth = min(max(dayOfMonth, 1), 31)
+        self.remindDaysBefore = remindDaysBefore
+        self.active = true
+        self.updatedAt = .now
+        self.needsSync = true
     }
 }

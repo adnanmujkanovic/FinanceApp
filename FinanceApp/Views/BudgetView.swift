@@ -1,0 +1,322 @@
+import SwiftUI
+import SwiftData
+
+/// A money text field bound to integer fening. Parses on every edit; invalid text leaves the value alone.
+struct MoneyField: View {
+    let title: String
+    @Binding var fening: Int
+    @State private var text = ""
+    @FocusState private var focused: Bool
+
+    var body: some View {
+        TextField(title, text: $text)
+            .keyboardType(.decimalPad)
+            .multilineTextAlignment(.trailing)
+            .focused($focused)
+            .onAppear { text = fening == 0 ? "" : Money.csv(fening: fening).replacingOccurrences(of: ".", with: ",") }
+            .onChange(of: text) { _, new in
+                if new.isEmpty { fening = 0 } else if let v = Money.parseFening(new) { fening = v }
+            }
+            .onChange(of: fening) { _, new in
+                // External change (e.g. synced) while not typing.
+                if !focused { text = new == 0 ? "" : Money.csv(fening: new).replacingOccurrences(of: ".", with: ",") }
+            }
+    }
+}
+
+struct BudgetView: View {
+    @Environment(\.modelContext) private var context
+
+    @Query(sort: \ExpenseCategory.sortOrder) private var categories: [ExpenseCategory]
+    @Query(filter: #Predicate<Pot> { !$0.archived }, sort: \Pot.name) private var pots: [Pot]
+    @Query(sort: \PlannedPayment.dayOfMonth) private var bills: [PlannedPayment]
+    @Query(filter: #Predicate<Expense> { !$0.deleted }) private var expenses: [Expense]
+
+    @State private var editingPot: Pot?
+    @State private var fundingPot: Pot?
+    @State private var addingPot = false
+    @State private var editingBill: PlannedPayment?
+    @State private var addingBill = false
+
+    private var active: [ExpenseCategory] { categories.filter { !$0.archived } }
+    private var total: Int { active.reduce(0) { $0 + $1.monthlyBudgetFening } }
+
+    var body: some View {
+        NavigationStack {
+            Form {
+                Section {
+                    LabeledContent("Monthly budget", value: Money.format(fening: total))
+                    ForEach(CategoryGroup.allCases, id: \.self) { g in
+                        let sum = active.filter { $0.group == g }.reduce(0) { $0 + $1.monthlyBudgetFening }
+                        HStack {
+                            Circle().fill(g.color).frame(width: 10, height: 10)
+                            Text(g.rawValue)
+                            Spacer()
+                            Text(Money.format(fening: sum)).foregroundStyle(.secondary).monospacedDigit()
+                            if total > 0 {
+                                Text("\(Int((Double(sum) / Double(total) * 100).rounded()))%")
+                                    .font(.caption).foregroundStyle(.tertiary).frame(width: 40, alignment: .trailing)
+                            }
+                        }
+                    }
+                } header: { Text("Overview") } footer: {
+                    Text("Needs, wants and savings add up to your monthly budget. Left per day is calculated from it.")
+                }
+
+                ForEach(CategoryGroup.allCases, id: \.self) { g in
+                    Section(g.rawValue) {
+                        ForEach(active.filter { $0.group == g }) { c in
+                            HStack {
+                                Label(c.name, systemImage: c.icon)
+                                MoneyField(title: "0 KM", fening: Binding(
+                                    get: { c.monthlyBudgetFening },
+                                    set: { c.monthlyBudgetFening = $0; c.updatedAt = .now; c.needsSync = true }
+                                ))
+                            }
+                        }
+                    }
+                }
+
+                potsSection
+                billsSection
+            }
+            .navigationTitle("Budget")
+            .readableWidth(720)
+            .sheet(isPresented: $addingPot) { PotEditor(pot: nil) }
+            .sheet(item: $editingPot) { PotEditor(pot: $0) }
+            .sheet(item: $fundingPot) { FundPotSheet(pot: $0) }
+            .sheet(isPresented: $addingBill) { BillEditor(bill: nil) }
+            .sheet(item: $editingBill) { BillEditor(bill: $0) }
+            .onDisappear { try? context.save(); ExpenseStore.reloadWidgets() }
+        }
+        .floatingAddButton()
+    }
+
+    // MARK: Pots
+
+    private var potsSection: some View {
+        Section {
+            ForEach(pots) { p in
+                VStack(alignment: .leading, spacing: 6) {
+                    HStack {
+                        Label(p.name, systemImage: "target")
+                        Spacer()
+                        Button("Fund") { fundingPot = p }.buttonStyle(.bordered).controlSize(.small)
+                    }
+                    if p.targetFening > 0 {
+                        BudgetBar(progress: Double(p.balanceFening) / Double(p.targetFening), tint: .green)
+                    }
+                    Text(p.targetFening > 0
+                         ? "\(Money.format(fening: p.balanceFening)) of \(Money.format(fening: p.targetFening))"
+                         : Money.format(fening: p.balanceFening))
+                        .font(.caption).foregroundStyle(.secondary)
+                }
+                .contentShape(Rectangle())
+                .onTapGesture { editingPot = p }
+            }
+            .onDelete { idx in
+                for i in idx { pots[i].archived = true; pots[i].updatedAt = .now; pots[i].needsSync = true }
+            }
+            Button("Add savings pot", systemImage: "plus.circle") { addingPot = true }
+        } header: { Text("Savings pots") } footer: {
+            Text("Funding a pot logs a \"Savings transfer\" expense, so money moved to a goal is counted as spent from the month.")
+        }
+    }
+
+    // MARK: Bills
+
+    private var billsSection: some View {
+        Section {
+            ForEach(bills) { b in
+                let paid = PlannedMath.isPaid(b, expenses: expenses, now: .now)
+                HStack {
+                    VStack(alignment: .leading) {
+                        Text(b.name).strikethrough(!b.active)
+                        Text("Day \(b.dayOfMonth) · \(Money.format(fening: b.amountFening))")
+                            .font(.caption).foregroundStyle(.secondary)
+                    }
+                    Spacer()
+                    if paid { Chip(text: "Paid", systemImage: "checkmark", tint: .green) }
+                }
+                .contentShape(Rectangle())
+                .onTapGesture { editingBill = b }
+            }
+            .onDelete { idx in
+                for i in idx { bills[i].active = false; bills[i].updatedAt = .now; bills[i].needsSync = true }
+                Task { await Notifications.rescheduleBillReminders(in: context) }
+            }
+            Button("Add planned payment", systemImage: "plus.circle") { addingBill = true }
+        } header: { Text("Planned payments") } footer: {
+            Text("Rent, utilities, phone, kindergarten. Turn on reminders in Settings.")
+        }
+    }
+}
+
+// MARK: - Editors
+
+struct PotEditor: View {
+    @Environment(\.modelContext) private var context
+    @Environment(\.dismiss) private var dismiss
+    let pot: Pot?
+
+    @State private var name = ""
+    @State private var target = 0
+    @State private var monthly = 0
+
+    var body: some View {
+        NavigationStack {
+            Form {
+                TextField("Name (e.g. Holiday)", text: $name)
+                LabeledContent("Target") { MoneyField(title: "0 KM", fening: $target) }
+                LabeledContent("Monthly contribution") { MoneyField(title: "0 KM", fening: $monthly) }
+            }
+            .navigationTitle(pot == nil ? "New pot" : "Edit pot")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } }
+                ToolbarItem(placement: .confirmationAction) {
+                    Button("Save", action: save).disabled(name.trimmingCharacters(in: .whitespaces).isEmpty)
+                }
+            }
+            .onAppear {
+                if let pot { name = pot.name; target = pot.targetFening; monthly = pot.monthlyContributionFening }
+            }
+        }
+    }
+
+    private func save() {
+        let n = name.trimmingCharacters(in: .whitespaces)
+        if let pot {
+            pot.name = n; pot.targetFening = target; pot.monthlyContributionFening = monthly
+            pot.updatedAt = .now; pot.needsSync = true
+        } else {
+            context.insert(Pot(name: n, targetFening: target, monthlyContributionFening: monthly))
+        }
+        try? context.save()
+        dismiss()
+    }
+}
+
+/// Moves money into a pot: adds to its balance and logs a "Savings transfer" expense.
+struct FundPotSheet: View {
+    @Environment(\.modelContext) private var context
+    @Environment(\.dismiss) private var dismiss
+    @AppStorage("currentMemberID", store: AppGroup.defaults) private var currentMemberID = ""
+    @AppStorage("lastAccountID", store: AppGroup.defaults) private var lastAccountID = ""
+
+    @Query(sort: \ExpenseCategory.sortOrder) private var categories: [ExpenseCategory]
+    @Query(sort: \Account.sortOrder) private var accounts: [Account]
+
+    let pot: Pot
+    @State private var amount = 0
+    @State private var accountID: UUID?
+
+    var body: some View {
+        NavigationStack {
+            Form {
+                Section {
+                    LabeledContent("Amount") { MoneyField(title: "0 KM", fening: $amount) }
+                    Picker("From account", selection: $accountID) {
+                        ForEach(accounts) { Text($0.name).tag(UUID?.some($0.id)) }
+                    }
+                } footer: {
+                    if pot.monthlyContributionFening > 0 {
+                        Button("Use monthly contribution (\(Money.format(fening: pot.monthlyContributionFening)))") {
+                            amount = pot.monthlyContributionFening
+                        }
+                    }
+                }
+            }
+            .navigationTitle("Fund \(pot.name)")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } }
+                ToolbarItem(placement: .confirmationAction) { Button("Fund", action: fund).disabled(amount <= 0) }
+            }
+            .onAppear { accountID = UUID(uuidString: lastAccountID) ?? accounts.first?.id }
+        }
+        .presentationDetents([.medium])
+    }
+
+    private func fund() {
+        let e = ExpenseStore.add(
+            item: "Pot: \(pot.name)", amountFening: amount,
+            accountID: accountID, memberID: UUID(uuidString: currentMemberID), labels: ["pot"], in: context
+        )
+        if let savings = categories.first(where: { $0.name == "Savings transfer" }) {
+            e.categoryID = savings.id
+            e.categorySource = .manual
+            ExpenseStore.touch(e)
+        }
+        pot.balanceFening += amount
+        pot.updatedAt = .now
+        pot.needsSync = true
+        try? context.save()
+        Haptics.success()
+        dismiss()
+    }
+}
+
+struct BillEditor: View {
+    @Environment(\.modelContext) private var context
+    @Environment(\.dismiss) private var dismiss
+
+    @Query(sort: \ExpenseCategory.sortOrder) private var categories: [ExpenseCategory]
+    @Query(sort: \Account.sortOrder) private var accounts: [Account]
+
+    let bill: PlannedPayment?
+    @State private var name = ""
+    @State private var amount = 0
+    @State private var day = 1
+    @State private var remind = 1
+    @State private var categoryID: UUID?
+    @State private var accountID: UUID?
+
+    var body: some View {
+        NavigationStack {
+            Form {
+                TextField("Name (e.g. Rent)", text: $name)
+                LabeledContent("Amount") { MoneyField(title: "0 KM", fening: $amount) }
+                Stepper("Due on day \(day)", value: $day, in: 1...31)
+                Stepper(remind == 0 ? "Remind on the day" : "Remind \(remind) day\(remind == 1 ? "" : "s") before", value: $remind, in: 0...14)
+                Picker("Category", selection: $categoryID) {
+                    Text("None").tag(UUID?.none)
+                    ForEach(categories.filter { !$0.archived }) { Text($0.name).tag(UUID?.some($0.id)) }
+                }
+                Picker("Account", selection: $accountID) {
+                    Text("None").tag(UUID?.none)
+                    ForEach(accounts) { Text($0.name).tag(UUID?.some($0.id)) }
+                }
+            }
+            .navigationTitle(bill == nil ? "New planned payment" : "Edit planned payment")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } }
+                ToolbarItem(placement: .confirmationAction) {
+                    Button("Save", action: save).disabled(name.trimmingCharacters(in: .whitespaces).isEmpty || amount <= 0)
+                }
+            }
+            .onAppear {
+                if let b = bill {
+                    name = b.name; amount = b.amountFening; day = b.dayOfMonth; remind = b.remindDaysBefore
+                    categoryID = b.categoryID; accountID = b.accountID
+                }
+            }
+        }
+    }
+
+    private func save() {
+        let n = name.trimmingCharacters(in: .whitespaces)
+        if let b = bill {
+            b.name = n; b.amountFening = amount; b.dayOfMonth = day; b.remindDaysBefore = remind
+            b.categoryID = categoryID; b.accountID = accountID; b.active = true
+            b.updatedAt = .now; b.needsSync = true
+        } else {
+            context.insert(PlannedPayment(name: n, amountFening: amount, categoryID: categoryID,
+                                          accountID: accountID, dayOfMonth: day, remindDaysBefore: remind))
+        }
+        try? context.save()
+        Task { await Notifications.rescheduleBillReminders(in: context) }
+        dismiss()
+    }
+}
