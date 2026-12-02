@@ -1,9 +1,40 @@
 import Foundation
 import SwiftData
+import WidgetKit
 
 enum AppGroup {
     /// Shared with the widget extension (week 2). Must match the entitlement in project.yml.
     static let identifier = "group.com.example.financeapp"
+
+    /// Defaults shared by the app, widgets and intents (standard defaults are per process).
+    static let defaults = UserDefaults(suiteName: identifier) ?? .standard
+}
+
+/// The most recent widget/Siri save, so a widget can show "Saved, tap to undo" for 3 seconds.
+enum LastLogged {
+    static let undoWindow: TimeInterval = 3
+
+    static func record(id: UUID, name: String, at date: Date = .now) {
+        AppGroup.defaults.set(id.uuidString, forKey: "lastLoggedID")
+        AppGroup.defaults.set(name, forKey: "lastLoggedName")
+        AppGroup.defaults.set(date.timeIntervalSince1970, forKey: "lastLoggedAt")
+    }
+
+    static func clear() {
+        AppGroup.defaults.removeObject(forKey: "lastLoggedID")
+        AppGroup.defaults.removeObject(forKey: "lastLoggedName")
+        AppGroup.defaults.removeObject(forKey: "lastLoggedAt")
+    }
+
+    static func recent(now: Date = .now) -> (id: UUID, name: String, at: Date)? {
+        let t = AppGroup.defaults.double(forKey: "lastLoggedAt")
+        guard t > 0,
+              let idString = AppGroup.defaults.string(forKey: "lastLoggedID"),
+              let id = UUID(uuidString: idString) else { return nil }
+        let at = Date(timeIntervalSince1970: t)
+        guard now.timeIntervalSince(at) < undoWindow else { return nil }
+        return (id, AppGroup.defaults.string(forKey: "lastLoggedName") ?? "", at)
+    }
 }
 
 enum Persistence {
@@ -58,6 +89,7 @@ enum ExpenseStore {
         )
         context.insert(expense)
         try? context.save()
+        reloadWidgets()
         return expense
     }
 
@@ -69,12 +101,25 @@ enum ExpenseStore {
         touch(expense)
         remember(item: expense.item, categoryID: category.id, in: context)
         try? context.save()
+        reloadWidgets()
     }
 
     static func softDelete(_ expense: Expense, in context: ModelContext) {
         expense.deleted = true
         touch(expense)
         try? context.save()
+        reloadWidgets()
+    }
+
+    /// Widget data must refresh within 1 second of a save.
+    static func reloadWidgets() {
+        WidgetCenter.shared.reloadAllTimelines()
+    }
+
+    static func categoryName(for expense: Expense, in context: ModelContext) -> String? {
+        guard let id = expense.categoryID else { return nil }
+        let d = FetchDescriptor<ExpenseCategory>(predicate: #Predicate { $0.id == id })
+        return (try? context.fetch(d))?.first?.name
     }
 
     static func touch(_ expense: Expense) {
@@ -116,6 +161,7 @@ enum ExpenseStore {
         source.updatedAt = .now
         source.needsSync = true
         try? context.save()
+        reloadWidgets()
     }
 
     // MARK: - Lookups

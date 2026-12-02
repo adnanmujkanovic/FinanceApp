@@ -8,7 +8,7 @@ struct SettingsView: View {
     @Query(sort: \ExpenseCategory.sortOrder) private var categories: [ExpenseCategory]
     @Query(sort: \Member.name) private var members: [Member]
 
-    @AppStorage("currentMemberID") private var currentMemberID = ""
+    @AppStorage("currentMemberID", store: AppGroup.defaults) private var currentMemberID = ""
     @State private var newMemberName = ""
 
     var body: some View {

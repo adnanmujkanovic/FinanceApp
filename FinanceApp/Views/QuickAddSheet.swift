@@ -3,7 +3,15 @@ import SwiftData
 
 /// Amount first, one line for the item, frequent-item chips, account chip, Save.
 /// Category is not asked for: it is resolved on save and fixable from the list.
+struct QuickAddPrefill: Identifiable, Equatable {
+    let id = UUID()
+    var item: String
+    var amountFening: Int?
+}
+
 struct QuickAddSheet: View {
+    var prefill: QuickAddPrefill?
+
     @Environment(\.modelContext) private var context
     @Environment(\.dismiss) private var dismiss
 
@@ -11,8 +19,8 @@ struct QuickAddSheet: View {
     private var expenses: [Expense]
     @Query(sort: \Account.sortOrder) private var accounts: [Account]
 
-    @AppStorage("lastAccountID") private var lastAccountID = ""
-    @AppStorage("currentMemberID") private var currentMemberID = ""
+    @AppStorage("lastAccountID", store: AppGroup.defaults) private var lastAccountID = ""
+    @AppStorage("currentMemberID", store: AppGroup.defaults) private var currentMemberID = ""
 
     @State private var amount = AmountEntry()
     @State private var item = ""
@@ -105,6 +113,10 @@ struct QuickAddSheet: View {
         }
         .onAppear {
             accountID = UUID(uuidString: lastAccountID) ?? accounts.first?.id
+            if let prefill {
+                item = prefill.item
+                if let f = prefill.amountFening { amount = amountEntry(fromFening: f) }
+            }
         }
     }
 

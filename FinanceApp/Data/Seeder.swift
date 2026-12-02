@@ -40,7 +40,11 @@ enum Seeder {
         context.insert(Account(name: "BBI", type: .overdraft, sortOrder: 1))
         context.insert(Account(name: "Intesa", type: .current, sortOrder: 2))
 
-        context.insert(Member(name: "Me"))
+        let me = Member(name: "Me")
+        context.insert(me)
+        if AppGroup.defaults.string(forKey: "currentMemberID") == nil {
+            AppGroup.defaults.set(me.id.uuidString, forKey: "currentMemberID")
+        }
 
         for (categoryName, keywords) in StarterRules.byCategoryName {
             guard let cat = byName[categoryName] else { continue }
@@ -49,5 +53,6 @@ enum Seeder {
             }
         }
         try? context.save()
+        ExpenseStore.reloadWidgets()
     }
 }

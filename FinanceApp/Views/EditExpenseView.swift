@@ -97,6 +97,7 @@ struct EditExpenseView: View {
         }
         ExpenseStore.touch(expense)
         try? context.save()
+        ExpenseStore.reloadWidgets()
         dismiss()
     }
 }

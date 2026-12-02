@@ -8,8 +8,8 @@ options:
 settings:
   base:
     SWIFT_VERSION: "5.0"
-    MARKETING_VERSION: "0.1.0"
-    CURRENT_PROJECT_VERSION: "1"
+    MARKETING_VERSION: "0.2.0"
+    CURRENT_PROJECT_VERSION: "2"
 
 targets:
   FinanceApp:
@@ -17,17 +17,49 @@ targets:
     platform: iOS
     sources:
       - path: FinanceApp
+      - path: Shared
+    dependencies:
+      - target: FinanceWidgets
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.example.financeapp
-        GENERATE_INFOPLIST_FILE: YES
-        INFOPLIST_KEY_CFBundleDisplayName: Finance
-        INFOPLIST_KEY_UILaunchScreen_Generation: YES
-        INFOPLIST_KEY_UISupportedInterfaceOrientations_iPhone: UIInterfaceOrientationPortrait
-        INFOPLIST_KEY_UIApplicationSceneManifest_Generation: YES
         TARGETED_DEVICE_FAMILY: "1"
+    info:
+      path: FinanceApp/Info.plist
+      properties:
+        CFBundleDisplayName: Finance
+        UILaunchScreen: {}
+        UISupportedInterfaceOrientations: [UIInterfaceOrientationPortrait]
+        UIApplicationSceneManifest:
+          UIApplicationSupportsMultipleScenes: false
+        CFBundleURLTypes:
+          - CFBundleURLName: com.example.financeapp
+            CFBundleURLSchemes: [financeapp]
     entitlements:
       path: FinanceApp/FinanceApp.entitlements
+      properties:
+        com.apple.security.application-groups:
+          - group.com.example.financeapp
+
+  FinanceWidgets:
+    type: app-extension
+    platform: iOS
+    sources:
+      - path: FinanceWidgets
+      - path: Shared
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.example.financeapp.widgets
+        TARGETED_DEVICE_FAMILY: "1"
+        SKIP_INSTALL: YES
+    info:
+      path: FinanceWidgets/Info.plist
+      properties:
+        CFBundleDisplayName: Finance Widgets
+        NSExtension:
+          NSExtensionPointIdentifier: com.apple.widgetkit-extension
+    entitlements:
+      path: FinanceWidgets/FinanceWidgets.entitlements
       properties:
         com.apple.security.application-groups:
           - group.com.example.financeapp

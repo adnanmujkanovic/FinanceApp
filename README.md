@@ -10,7 +10,7 @@ Product and technical spec: see the Expense tracker spec PDF (Dec 2, 2026).
 |---|---|
 | Week 1: data model, quick-add sheet, Today and Entries, local store | Written, **not yet compiled** |
 | Backend schema (Supabase, RLS, household bootstrap, CSV view) | Written, **not yet applied** |
-| Week 2: widgets, lock-screen widget, Control, Siri intent | Not started |
+| Week 2: widgets, lock-screen widgets, Control, Siri/Shortcuts intent | Written, **not yet compiled** |
 | Week 3: Supabase sync, categorize Edge Function (Haiku) | Not started |
 | Week 4: Month view, CSV mirror task, TestFlight | Not started |
 
@@ -35,15 +35,33 @@ Before running on a device:
    `AppGroup.identifier` in `FinanceApp/Data/ExpenseStore.swift` to match.
 3. Pick your team under Signing & Capabilities.
 
+## Entry points (week 2)
+
+| Entry point | How it works |
+|---|---|
+| Home widget (small, medium) | Top 5 frequent items. Fixed-price items run `QuickLogItemIntent` in place and show "Saved, tap to undo" for 3 seconds. Variable items open quick add prefilled via `financeapp://add?item=...`. |
+| Lock-screen circular "+" | Opens quick add. |
+| Lock-screen rectangular | Shows left today (or spent today until budgets are set). |
+| Control (Control Center, lock-screen button, Action button) | `OpenQuickAddIntent` sets a flag in the App Group; the app opens on the sheet when it becomes active. Assign it to the Action button in Settings > Action Button > Controls. |
+| Siri / Shortcuts | "Log expense in Finance" asks "How much?" then "What was it for?" and saves without opening the app. In Shortcuts both values can be passed directly. |
+
+Siri phrases cannot contain free-form numbers, so "Log 12 marks groceries" in one breath is not
+possible as a spoken phrase; the Shortcuts action takes it as parameters instead.
+
+Every write calls `WidgetCenter.reloadAllTimelines()`. The widget extension shares the SwiftData
+store, `Shared/` code and the `lastAccountID` / `currentMemberID` defaults through the App Group.
+
 ## Layout
 
 ```
 project.yml                     XcodeGen project (iOS 18, SwiftUI + SwiftData)
-FinanceApp/
+Shared/                         Compiled into the app and the widget extension
   Models/Models.swift           SwiftData models; amounts are integer fening, relations are UUIDs
-  Logic/                        Money + keypad, text normalizer + categorizer, budget math, frequent items
-  Data/                         ExpenseStore (all writes), Seeder (categories, accounts, keyword rules)
-  Views/                        Root tabs, QuickAddSheet, Today, Entries, Edit, Settings
+  Logic/                        Money + keypad, categorizer, budget math, frequent items, WidgetSnapshot
+  Data/ExpenseStore.swift       All writes, App Group defaults, widget reload
+  Intents/Intents.swift         QuickLog, Undo, OpenQuickAdd, LogExpense, deep links
+FinanceApp/                     App target: views, Seeder, AppShortcuts
+FinanceWidgets/                 Widget extension: home, lock-screen, Control
 FinanceAppTests/                Unit tests for Logic/
 supabase/migrations/0001_init.sql
 ```
