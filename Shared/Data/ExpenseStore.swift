@@ -43,16 +43,34 @@ enum Persistence {
         Pot.self, CategoryMemory.self, KeywordRule.self, PlannedPayment.self, Income.self, IncomeSource.self, Loan.self, BillInboxItem.self,
     ])
 
+    /// Opens the store, trying the shared App Group location first (so the widgets can read it), then the app's own
+    /// private store (builds signed with a free Apple ID have no App Group), and in-memory only as a last resort.
+    /// It never crashes the app: a failure leaves a visible note in `lastStoreProblem` and in the log.
     static func makeContainer(inMemory: Bool = false) -> ModelContainer {
-        let config: ModelConfiguration = inMemory
-            ? ModelConfiguration(schema: schema, isStoredInMemoryOnly: true)
-            : ModelConfiguration(schema: schema, groupContainer: .identifier(AppGroup.identifier))
+        if inMemory, let c = try? ModelContainer(for: schema, configurations: [ModelConfiguration(schema: schema, isStoredInMemoryOnly: true)]) {
+            return c
+        }
+        let attempts: [(String, ModelConfiguration)] = [
+            ("App Group store", ModelConfiguration(schema: schema, groupContainer: .identifier(AppGroup.identifier))),
+            ("private store", ModelConfiguration(schema: schema, groupContainer: .none)),
+        ]
+        for (name, config) in attempts {
+            do {
+                return try ModelContainer(for: schema, configurations: [config])
+            } catch {
+                lastStoreProblem = "\(name) failed: \(error)"
+                print("[FinanceApp] \(lastStoreProblem ?? "")")
+            }
+        }
+        // Keeps the app usable for this session; data entered now is lost on quit. The log line above says why.
         do {
-            return try ModelContainer(for: schema, configurations: [config])
+            return try ModelContainer(for: schema, configurations: [ModelConfiguration(schema: schema, isStoredInMemoryOnly: true)])
         } catch {
-            fatalError("Could not create ModelContainer: \(error)")
+            fatalError("Could not create any ModelContainer: \(error)")
         }
     }
+
+    static var lastStoreProblem: String?
 }
 
 /// All writes go through here so updatedAt / needsSync / category memory stay consistent.
