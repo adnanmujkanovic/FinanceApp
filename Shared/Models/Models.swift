@@ -380,6 +380,7 @@ final class Loan {
     var dayOfMonth: Int
     var accountID: UUID?
     var active: Bool
+    var paidFromSalary: Bool = false   // taken by the employer before the salary arrives
     var updatedAt: Date
     var needsSync: Bool
 

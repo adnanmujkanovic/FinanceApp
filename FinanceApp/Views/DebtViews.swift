@@ -238,6 +238,8 @@ struct LoanEditor: View {
     @State private var day = 1
     @State private var accountID: UUID?
 
+    @State private var fromSalary = false
+
     private var aprValue: Double { Double(apr.replacingOccurrences(of: ",", with: ".")) ?? 0 }
 
     var body: some View {
@@ -257,6 +259,7 @@ struct LoanEditor: View {
                 Section {
                     LabeledContent("Monthly payment") { MoneyField(title: "0 KM", fening: $payment) }
                     Stepper("Due on day \(day)", value: $day, in: 1...31)
+                    Toggle("Taken from my salary before it arrives", isOn: $fromSalary)
                     Picker("Paid from", selection: $accountID) {
                         Text("None").tag(UUID?.none)
                         ForEach(accounts) { Text($0.name).tag(UUID?.some($0.id)) }
@@ -281,7 +284,7 @@ struct LoanEditor: View {
                 if let l = loan {
                     name = l.name; lender = l.lender; original = l.originalFening; balance = l.balanceFening
                     apr = l.aprPercent == 0 ? "" : String(l.aprPercent); payment = l.monthlyPaymentFening
-                    day = l.dayOfMonth; accountID = l.accountID
+                    day = l.dayOfMonth; accountID = l.accountID; fromSalary = l.paidFromSalary
                 }
             }
         }
@@ -293,11 +296,13 @@ struct LoanEditor: View {
         if let l = loan {
             l.name = n; l.lender = lender; l.originalFening = orig; l.balanceFening = balance
             l.aprPercent = aprValue; l.monthlyPaymentFening = payment; l.dayOfMonth = day
-            l.accountID = accountID; l.active = true
+            l.accountID = accountID; l.active = true; l.paidFromSalary = fromSalary
             l.updatedAt = .now; l.needsSync = true
         } else {
-            context.insert(Loan(name: n, lender: lender, originalFening: orig, balanceFening: balance,
-                                aprPercent: aprValue, monthlyPaymentFening: payment, dayOfMonth: day, accountID: accountID))
+            let created = Loan(name: n, lender: lender, originalFening: orig, balanceFening: balance,
+                               aprPercent: aprValue, monthlyPaymentFening: payment, dayOfMonth: day, accountID: accountID)
+            created.paidFromSalary = fromSalary
+            context.insert(created)
         }
         try? context.save()
         dismiss()

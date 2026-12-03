@@ -372,11 +372,12 @@ struct LoanDTO: Codable {
     var dayOfMonth: Int
     var accountId: UUID?
     var active: Bool
+    var paidFromSalary: Bool
     var updatedAt: Date
 
     enum CodingKeys: String, CodingKey {
         case id, householdId, name, lender, originalFening, balanceFening, aprPercent
-        case monthlyPaymentFening, dayOfMonth, accountId, active, updatedAt
+        case monthlyPaymentFening, dayOfMonth, accountId, active, paidFromSalary, updatedAt
     }
 
     func encode(to encoder: Encoder) throws {
@@ -386,7 +387,8 @@ struct LoanDTO: Codable {
         try c.encode(originalFening, forKey: .originalFening); try c.encode(balanceFening, forKey: .balanceFening)
         try c.encode(aprPercent, forKey: .aprPercent); try c.encode(monthlyPaymentFening, forKey: .monthlyPaymentFening)
         try c.encode(dayOfMonth, forKey: .dayOfMonth); try c.encode(accountId, forKey: .accountId)
-        try c.encode(active, forKey: .active); try c.encode(updatedAt, forKey: .updatedAt)
+        try c.encode(active, forKey: .active); try c.encode(paidFromSalary, forKey: .paidFromSalary)
+        try c.encode(updatedAt, forKey: .updatedAt)
     }
 }
 
@@ -411,13 +413,13 @@ extension Loan {
     func dto(_ household: UUID) -> LoanDTO {
         LoanDTO(id: id, householdId: household, name: name, lender: lender, originalFening: originalFening,
                 balanceFening: balanceFening, aprPercent: aprPercent, monthlyPaymentFening: monthlyPaymentFening,
-                dayOfMonth: dayOfMonth, accountId: accountID, active: active, updatedAt: updatedAt)
+                dayOfMonth: dayOfMonth, accountId: accountID, active: active, paidFromSalary: paidFromSalary, updatedAt: updatedAt)
     }
 
     func apply(_ d: LoanDTO) {
         name = d.name; lender = d.lender; originalFening = d.originalFening; balanceFening = d.balanceFening
         aprPercent = d.aprPercent; monthlyPaymentFening = d.monthlyPaymentFening; dayOfMonth = d.dayOfMonth
-        accountID = d.accountId; active = d.active; updatedAt = d.updatedAt; needsSync = false
+        accountID = d.accountId; active = d.active; paidFromSalary = d.paidFromSalary; updatedAt = d.updatedAt; needsSync = false
     }
 
     convenience init(_ d: LoanDTO) {
