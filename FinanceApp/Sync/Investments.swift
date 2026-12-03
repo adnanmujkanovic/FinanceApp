@@ -63,4 +63,39 @@ final class InvestmentsService {
         }
         loaded = true
     }
+
+    /// Adds or updates something held outside a statement (shares, a fund, a savings plan). Amounts are in euros.
+    /// `valueEur` is what it is worth today; with no `costEur` the value is taken as the cost.
+    func addManual(platform: String, name: String, units: Double?, costEur: Double?, valueEur: Double) async throws {
+        guard let hid = auth.householdID else { throw APIError(status: 0, message: "Not signed in") }
+        let token = try await auth.validAccessToken()
+        let household = hid.uuidString.lowercased()
+        let plat = platform.trimmingCharacters(in: .whitespaces).lowercased()
+        let label = name.trimmingCharacters(in: .whitespaces)
+        let today = DateFormatter()
+        today.dateFormat = "yyyy-MM-dd"
+        today.locale = Locale(identifier: "en_US_POSIX")
+        let day = today.string(from: .now)
+        let merge = ["Prefer": "resolution=merge-duplicates"]
+
+        if let units {
+            let position: [String: Any] = [
+                "household_id": household, "platform": plat, "symbol": label, "isin": "manual-" + label.lowercased(),
+                "name": label, "units": units, "cost_eur_cents": Int(((costEur ?? valueEur) * 100).rounded()), "as_of": day,
+            ]
+            _ = try await SupabaseAPI.send(
+                "POST", path: "rest/v1/investment_positions",
+                query: [URLQueryItem(name: "on_conflict", value: "household_id,platform,isin")],
+                body: try JSONSerialization.data(withJSONObject: position), token: token, headers: merge)
+        }
+        let snapshot: [String: Any] = [
+            "household_id": household, "platform": plat, "label": label, "as_of": day,
+            "value_eur_cents": Int((valueEur * 100).rounded()),
+        ]
+        _ = try await SupabaseAPI.send(
+            "POST", path: "rest/v1/investment_snapshots",
+            query: [URLQueryItem(name: "on_conflict", value: "household_id,platform,label,as_of")],
+            body: try JSONSerialization.data(withJSONObject: snapshot), token: token, headers: merge)
+        await refresh()
+    }
 }

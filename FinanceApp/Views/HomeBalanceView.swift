@@ -118,7 +118,7 @@ struct HomeBalanceCard: View {
                 }
                 HStack {
                     pill("Cards owed", "-" + Money.format(fening: b.cardDebtFening), .orange)
-                    pill("Free", Money.format(fening: b.freeAfterCardsFening), b.freeAfterCardsFening < 0 ? .red : .green)
+                    pill("After cards", Money.format(fening: b.freeAfterCardsFening), b.freeAfterCardsFening < 0 ? .red : .green)
                     pill("Per month in", Money.format(fening: b.monthlyIncomeFening), .blue)
                 }
             }

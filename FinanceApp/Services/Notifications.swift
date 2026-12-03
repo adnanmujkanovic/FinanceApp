@@ -104,6 +104,7 @@ enum Notifications {
             if !e.kidNames.isEmpty { parts.append(e.kidNames.joined(separator: ", ")) }
             if !e.location.isEmpty { parts.append(e.location) }
             if let d = e.driverMemberID, let name = members.first(where: { $0.id == d })?.name { parts.append("\(name) takes them") }
+            if let d = e.pickupMemberID, let name = members.first(where: { $0.id == d })?.name { parts.append("\(name) brings them home") }
             content.body = parts.joined(separator: " · ")
             content.sound = .default
             let comps = cal.dateComponents([.year, .month, .day, .hour, .minute], from: fire)

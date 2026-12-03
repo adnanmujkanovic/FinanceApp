@@ -84,7 +84,7 @@ Deno.serve(async (req) => {
     (examples ? `Recent labeled examples from this household:\n${examples}\n\n` : "") +
     `Expense: "${item}", ${amountKm} KM, ${timeOfDay} (Sarajevo time).\n\n` +
     `Local shops and brands: Konzum, Bingo, Robot, Mercator, Amko are groceries; Hifa, Energopetrol, Holdina, Gazprom are fuel; ` +
-    `BH Telecom, m:tel, HT Eronet are phone and internet. Answer with confidence between 0 and 1; use below 0.7 when unsure.`;
+    `BH Telecom, m:tel, HT Eronet are phone and internet. Answer with confidence between 0 and 1; use below 0.7 when unsure. Always answer by calling the set_category tool.`;
 
   const key = Deno.env.get("ANTHROPIC_API_KEY");
   if (!key) return json({ error: "server is missing ANTHROPIC_API_KEY" }, 500);
@@ -111,7 +111,7 @@ Deno.serve(async (req) => {
           required: ["category", "confidence"],
         },
       }],
-      tool_choice: { type: "tool", name: "set_category" },
+      tool_choice: { type: "auto" },
       messages: [{ role: "user", content: prompt }],
     }),
   });

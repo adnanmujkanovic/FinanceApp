@@ -205,6 +205,8 @@ final class FamilyEvent {
     var icon: String = ""
     /// Comma separated names of the children this is for.
     var kids: String = ""
+    /// Who brings them home.
+    var pickupMemberID: UUID?
 
     init(id: UUID = UUID(), title: String, startsAt: Date = .now) {
         self.id = id

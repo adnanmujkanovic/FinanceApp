@@ -7,6 +7,7 @@ struct QuickAddPrefill: Identifiable, Equatable {
     let id = UUID()
     var item: String
     var amountFening: Int?
+    var sayIt: Bool = false
 }
 
 struct QuickAddSheet: View {
@@ -30,20 +31,39 @@ struct QuickAddSheet: View {
     @State private var date = Date()
     @State private var note = ""
     @State private var labelsText = ""
+    @State private var sayMode = false
 
-    private var frequent: [FrequentItem] { FrequentItems.top(from: expenses, limit: 6) }
+    private var frequent: [FrequentItem] {
+        FrequentItems.top(from: expenses, limit: 6, pinned: StandardItems.pinned)
+    }
 
     var body: some View {
+        if sayMode {
+            SayItView(onDone: { dismiss() }, onManual: { sayMode = false })
+        } else {
+            manual
+        }
+    }
+
+    private var manual: some View {
         VStack(spacing: 12) {
+            HStack {
+                Text("Add expense").font(.headline)
+                Spacer()
+                Button { sayMode = true } label: { Label("Say it", systemImage: "mic.fill").font(.subheadline.weight(.semibold)) }
+                    .buttonStyle(.bordered).controlSize(.small)
+            }
+            .padding(.horizontal).padding(.top, 16)
+
             // Amount
             Text("\(amount.display) KM")
                 .font(.system(size: 48, weight: .semibold, design: .rounded))
                 .monospacedDigit()
                 .frame(maxWidth: .infinity)
-                .padding(.top, 24)
+                .padding(.top, 4)
                 .accessibilityIdentifier("amountDisplay")
 
-            TextField("Item (optional)", text: $item)
+            TextField("What was it? (optional)", text: $item)
                 .textFieldStyle(.roundedBorder)
                 .submitLabel(.done)
                 .padding(.horizontal)
@@ -67,34 +87,43 @@ struct QuickAddSheet: View {
                 }
             }
 
-            // Account chips
-            HStack {
-                ForEach(accounts) { a in
-                    Button {
-                        accountID = a.id
-                    } label: {
-                        Text(a.name)
-                            .padding(.horizontal, 14).padding(.vertical, 6)
-                            .background(Capsule().fill(accountID == a.id ? Color.accentColor : Color.secondary.opacity(0.15)))
-                            .foregroundStyle(accountID == a.id ? Color.white : Color.primary)
+            // Paid with: every account and card, scrolls sideways when there are many
+            VStack(alignment: .leading, spacing: 6) {
+                Text("Paid with").font(.caption.weight(.semibold)).foregroundStyle(.secondary).padding(.horizontal)
+                ScrollView(.horizontal, showsIndicators: false) {
+                    HStack(spacing: 8) {
+                        ForEach(accounts) { a in
+                            Button { accountID = a.id } label: {
+                                HStack(spacing: 6) {
+                                    Image(systemName: a.type == .credit ? "creditcard.fill" : "banknote").font(.caption)
+                                    Text(a.name).lineLimit(1)
+                                }
+                                .font(.subheadline.weight(.medium))
+                                .padding(.horizontal, 14).padding(.vertical, 9)
+                                .background(Capsule().fill(accountID == a.id ? Color.accentColor : Color(.secondarySystemFill)))
+                                .foregroundStyle(accountID == a.id ? Color.white : Color.primary)
+                            }
+                            .buttonStyle(.plain)
+                        }
                     }
-                    .buttonStyle(.plain)
+                    .padding(.horizontal)
                 }
-                Spacer()
-                Button(showMore ? "Less" : "More") { withAnimation { showMore.toggle() } }
-                    .font(.subheadline)
             }
-            .padding(.horizontal)
 
-            if showMore {
-                VStack(spacing: 8) {
-                    DatePicker("Date", selection: $date)
-                    TextField("Labels (comma separated)", text: $labelsText)
-                    TextField("Note", text: $note)
+            // Date and note, always visible and readable
+            VStack(spacing: 0) {
+                DatePicker("Date", selection: $date).datePickerStyle(.compact).padding(.vertical, 6)
+                Divider()
+                TextField("Note (optional)", text: $note).padding(.vertical, 8)
+                if showMore {
+                    Divider()
+                    TextField("Labels, comma separated", text: $labelsText).padding(.vertical, 8)
                 }
-                .textFieldStyle(.roundedBorder)
-                .padding(.horizontal)
             }
+            .font(.subheadline)
+            .padding(.horizontal, 14).padding(.vertical, 2)
+            .background(RoundedRectangle(cornerRadius: 12).fill(Color(.secondarySystemBackground)))
+            .padding(.horizontal)
 
             Spacer(minLength: 0)
 
@@ -116,6 +145,7 @@ struct QuickAddSheet: View {
         .onAppear {
             accountID = UUID(uuidString: lastAccountID) ?? accounts.first?.id
             if let prefill {
+                if prefill.sayIt { sayMode = true }
                 item = prefill.item
                 if let f = prefill.amountFening { amount = amountEntry(fromFening: f) }
             }

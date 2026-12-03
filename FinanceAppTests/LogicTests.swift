@@ -165,3 +165,14 @@ final class FrequentItemsTests: XCTestCase {
         XCTAssertEqual(top[0].normalized, "a")
     }
 }
+
+final class EverydayItemsTests: XCTestCase {
+    func testBankStatementLinesAreNotOfferedAsItems() {
+        XCTAssertTrue(FrequentItems.looksLikeShopName("KORPA D.O.O. SARAJEVO"))
+        XCTAssertTrue(FrequentItems.looksLikeShopName("ATM 090009 N. SARAJEVO"))
+        XCTAssertTrue(FrequentItems.looksLikeShopName("40404-01331434-29056"))
+        XCTAssertFalse(FrequentItems.looksLikeShopName("Coffee"))
+        XCTAssertFalse(FrequentItems.looksLikeShopName("Chicken"))
+        XCTAssertFalse(FrequentItems.looksLikeShopName("A"))
+    }
+}

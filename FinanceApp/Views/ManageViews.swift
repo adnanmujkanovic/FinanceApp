@@ -231,12 +231,11 @@ struct WidgetItemsSettings: View {
     @Query(filter: #Predicate<Expense> { !$0.deleted }, sort: \Expense.occurredAt, order: .reverse)
     private var expenses: [Expense]
 
-    @State private var pinned: [String] = AppGroup.defaults.stringArray(forKey: "pinnedItems") ?? []
+    @State private var pinned: [String] = StandardItems.pinned
     @State private var newItem = ""
 
-    private var suggestions: [FrequentItem] {
-        FrequentItems.top(from: expenses, limit: 12)
-            .filter { f in !pinned.contains { TextNormalizer.normalize($0) == f.normalized } }
+    private var suggestions: [String] {
+        StandardItems.suggestions.filter { s in !pinned.contains { TextNormalizer.normalize($0) == TextNormalizer.normalize(s) } }
     }
 
     var body: some View {
@@ -257,10 +256,10 @@ struct WidgetItemsSettings: View {
             }
 
             if !suggestions.isEmpty && pinned.count < 5 {
-                Section("Suggestions") {
-                    ForEach(suggestions.prefix(6)) { s in
-                        Button { pin(s.displayName) } label: {
-                            HStack { Text(s.displayName); Spacer(); Text("\(s.count)×").foregroundStyle(.secondary) }
+                Section("Everyday items") {
+                    ForEach(suggestions, id: \.self) { name in
+                        Button { pin(name) } label: {
+                            HStack { Text(name); Spacer(); Image(systemName: "plus.circle").foregroundStyle(.secondary) }
                         }
                     }
                 }

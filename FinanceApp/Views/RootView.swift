@@ -51,15 +51,26 @@ struct FloatingAddButton: ViewModifier {
 
     func body(content: Content) -> some View {
         content.overlay(alignment: .bottomTrailing) {
-            Button { openQuickAdd() } label: {
-                Image(systemName: "plus")
-                    .font(.title2.weight(.semibold))
-                    .foregroundStyle(.white)
-                    .frame(width: 58, height: 58)
-                    .background(Circle().fill(Color.accentColor))
-                    .shadow(color: .black.opacity(0.25), radius: 6, y: 3)
+            VStack(spacing: 12) {
+                Button { openQuickAdd(QuickAddPrefill(item: "", sayIt: true)) } label: {
+                    Image(systemName: "mic.fill")
+                        .font(.title3.weight(.semibold))
+                        .foregroundStyle(Color.accentColor)
+                        .frame(width: 46, height: 46)
+                        .background(Circle().fill(Color(.secondarySystemBackground)))
+                        .shadow(color: .black.opacity(0.2), radius: 4, y: 2)
+                }
+                .accessibilityLabel("Say it: add by voice")
+                Button { openQuickAdd() } label: {
+                    Image(systemName: "plus")
+                        .font(.title2.weight(.semibold))
+                        .foregroundStyle(.white)
+                        .frame(width: 58, height: 58)
+                        .background(Circle().fill(Color.accentColor))
+                        .shadow(color: .black.opacity(0.25), radius: 6, y: 3)
+                }
+                .accessibilityLabel("Add expense")
             }
-            .accessibilityLabel("Add expense")
             .padding(20)
         }
     }
@@ -117,7 +128,10 @@ struct RootView: View {
         .onChange(of: scenePhase, initial: true) { _, phase in
             switch phase {
             case .active:
-                if AppGroup.defaults.bool(forKey: "pendingQuickAdd") {
+                if AppGroup.defaults.bool(forKey: "pendingSayIt") {
+                    AppGroup.defaults.set(false, forKey: "pendingSayIt")
+                    quickAdd = QuickAddPrefill(item: "", sayIt: true)
+                } else if AppGroup.defaults.bool(forKey: "pendingQuickAdd") {
                     AppGroup.defaults.set(false, forKey: "pendingQuickAdd")
                     quickAdd = QuickAddPrefill(item: "")
                 }

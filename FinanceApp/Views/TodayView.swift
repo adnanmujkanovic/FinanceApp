@@ -95,7 +95,7 @@ struct TodayView: View {
                         Image(systemName: i.symbol).font(.title3).foregroundStyle(i.tint).frame(width: 28)
                         VStack(alignment: .leading, spacing: 2) {
                             Text(i.title).font(.body.weight(.semibold))
-                            Text([eventTime(i), i.kids.joined(separator: ", "), i.driver.map { "\($0) takes them" } ?? "", i.location]
+                            Text([eventTime(i), i.kids.joined(separator: ", "), i.driver.map { "\($0) takes them" } ?? "", i.pickup.map { "\($0) brings them home" } ?? "", i.location]
                                 .filter { !$0.isEmpty }.joined(separator: " · "))
                                 .font(.caption).foregroundStyle(.secondary).lineLimit(2)
                         }

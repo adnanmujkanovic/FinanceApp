@@ -32,7 +32,28 @@ struct FrequentItem: Identifiable, Equatable {
     let isFixedPrice: Bool
 }
 
+/// Everyday things for the widget and quick add, used until you pin your own.
+enum StandardItems {
+    static let suggestions = ["Coffee", "Bread", "Groceries", "Chicken", "Milk", "Fruit and veg", "Fuel", "Pharmacy", "Lunch", "Pocket money"]
+    static let defaults = ["Coffee", "Bread", "Groceries", "Chicken", "Fuel"]
+
+    /// The pinned list from Settings, or the everyday defaults when none was ever set.
+    static var pinned: [String] {
+        AppGroup.defaults.stringArray(forKey: "pinnedItems") ?? defaults
+    }
+}
+
 enum FrequentItems {
+    /// Bank statement lines ("KORPA D.O.O. SARAJEVO", "ATM 090009") are not things you would tap on a widget.
+    static func looksLikeShopName(_ name: String) -> Bool {
+        let letters = name.filter(\.isLetter)
+        let digits = name.filter(\.isNumber).count
+        if digits >= 3 || name.count > 28 { return true }
+        guard letters.count >= 4 else { return false }
+        let upper = letters.filter(\.isUppercase).count
+        return Double(upper) / Double(letters.count) > 0.6
+    }
+
     /// Top items by use count; ties broken by most recent use. Entries without item text are ignored.
     /// `pinned` item names (set in Settings) come first, in the order given, then the most used.
     static func top(from expenses: [Expense], limit: Int = 6, pinned: [String] = []) -> [FrequentItem] {
@@ -58,7 +79,7 @@ enum FrequentItems {
 
     private static func ranked(from expenses: [Expense]) -> [FrequentItem] {
         let live = expenses
-            .filter { !$0.deleted && !TextNormalizer.normalize($0.item).isEmpty }
+            .filter { !$0.deleted && !TextNormalizer.normalize($0.item).isEmpty && !looksLikeShopName($0.item) }
             .sorted { $0.occurredAt > $1.occurredAt }
 
         var groups: [String: [Expense]] = [:]

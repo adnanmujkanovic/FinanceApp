@@ -65,6 +65,7 @@ enum Briefing {
             if !e.allDay { s += " at " + e.startsAt.formatted(date: .omitted, time: .shortened) }
             if days > 1 { s = e.startsAt.formatted(.dateTime.weekday(.wide)) + ": " + s }
             if let d = name(e.driverMemberID) { s += ", \(d) takes them" }
+            if let d = name(e.pickupMemberID) { s += ", \(d) brings them home" }
             if !e.location.isEmpty { s += ", at " + e.location }
             return s
         }

@@ -57,6 +57,7 @@ struct WeekPlan {
             if !e.allDay { text = e.startsAt.formatted(date: .omitted, time: .shortened) + " " + text }
             if !e.kidNames.isEmpty { text += " (" + e.kidNames.joined(separator: ", ") + ")" }
             if let d = memberName(e.driverMemberID) { text += " · \(d) takes them" }
+            if let d = memberName(e.pickupMemberID) { text += " · \(d) brings them home" }
             if !e.location.isEmpty { text += " · " + e.location }
             out.append(Entry(day: max(begin, calendar.startOfDay(for: e.startsAt)), text: text,
                              symbol: EventStyle.symbol(title: e.title, kind: kind, picked: e.icon), kind: .event))

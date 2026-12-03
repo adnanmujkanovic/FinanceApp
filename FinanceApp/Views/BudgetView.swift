@@ -163,7 +163,7 @@ struct BudgetView: View {
 
     private var potsSection: some View {
         Section {
-            NavigationLink { GoalsView() } label: { Label("See goals as pictures", systemImage: "square.grid.2x2") }
+            NavigationLink { GoalsView() } label: { Label("Savings goals", systemImage: "target") }
             NavigationLink { HomeBalanceView() } label: { Label("Home balance: what we have now", systemImage: "house.and.flag.fill") }
             NavigationLink { RepayVsInvestView() } label: { Label("Repay a loan or invest?", systemImage: "scale.3d") }
             NavigationLink { SharedCostsView() } label: { Label("Shared costs: who owes whom", systemImage: "arrow.left.arrow.right") }

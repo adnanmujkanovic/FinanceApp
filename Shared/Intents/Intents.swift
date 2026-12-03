@@ -88,6 +88,21 @@ struct OpenQuickAddIntent: AppIntent {
     }
 }
 
+/// "Hey Siri, tell Family something": opens the app on the Say it box, ready for one spoken sentence.
+struct OpenSayItIntent: AppIntent {
+    static var title: LocalizedStringResource = "Say it"
+    static var description = IntentDescription("Opens the app so you can say what you bought, or a task, in one sentence.")
+    static var openAppWhenRun: Bool = true
+
+    init() {}
+
+    @MainActor
+    func perform() async throws -> some IntentResult {
+        AppGroup.defaults.set(true, forKey: "pendingSayIt")
+        return .result()
+    }
+}
+
 /// Siri and Shortcuts: "Log expense" asks for amount and item, saves without opening the app.
 struct LogExpenseIntent: AppIntent {
     static var title: LocalizedStringResource = "Log expense"

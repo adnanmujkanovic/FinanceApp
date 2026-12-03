@@ -82,6 +82,16 @@ struct FinanceShortcuts: AppShortcutsProvider {
             systemImageName: "fork.knife"
         )
         AppShortcut(
+            intent: OpenSayItIntent(),
+            phrases: [
+                "Say it in \(.applicationName)",
+                "Tell \(.applicationName) something",
+                "Add by voice in \(.applicationName)",
+            ],
+            shortTitle: "Say it",
+            systemImageName: "mic.fill"
+        )
+        AppShortcut(
             intent: OpenQuickAddIntent(),
             phrases: ["Open quick add in \(.applicationName)"],
             shortTitle: "Quick add",

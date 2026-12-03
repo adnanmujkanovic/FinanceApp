@@ -45,6 +45,7 @@ struct FamilyHubView: View {
                         tile("Meals", icon: "fork.knife", tint: .green, detail: "Lunch and dinner") { MealPlanView() }
                         tile("Documents", icon: "folder.fill", tint: .teal,
                              detail: expiringDocs > 0 ? "\(expiringDocs) need attention" : "\(docs.count) saved") { DocumentsView() }
+                        tile("Who owes whom", icon: "arrow.left.arrow.right", tint: .pink, detail: "Shared costs") { SharedCostsView() }
                     }
 
                     NavigationLink { GoalsView() } label: {

@@ -2,6 +2,7 @@ import SwiftUI
 
 struct InvestmentsView: View {
     @Environment(InvestmentsService.self) private var investments
+    @State private var adding: AddInvestmentSheet.Start?
 
     var body: some View {
         List {
@@ -38,7 +39,10 @@ struct InvestmentsView: View {
                         .foregroundStyle(investments.realizedEurCents < 0 ? Color.red : Color.primary)
                     ForEach(investments.latestSnapshots) { s in
                         if let v = s.valueEurCents {
-                            LabeledContent(s.label.capitalized, value: Money.formatEuro(cents: v))
+                            Button { adding = .init(platform: s.platform, name: s.label) } label: {
+                                LabeledContent(s.label.capitalized, value: Money.formatEuro(cents: v))
+                            }
+                            .foregroundStyle(.primary)
                         }
                     }
                 } header: { Text("Summary") }
@@ -67,7 +71,81 @@ struct InvestmentsView: View {
         }
         .navigationTitle("Investments")
         .navigationBarTitleDisplayMode(.inline)
+        .toolbar {
+            ToolbarItem(placement: .primaryAction) {
+                Button { adding = .init(platform: "", name: "") } label: { Image(systemName: "plus") }
+                    .accessibilityLabel("Add investment")
+            }
+        }
+        .sheet(item: $adding) { AddInvestmentSheet(start: $0) }
         .task { await investments.refresh() }
         .refreshable { await investments.refresh() }
+    }
+}
+
+
+/// Add something you hold yourself, or tap an existing row to update what it is worth today.
+struct AddInvestmentSheet: View {
+    struct Start: Identifiable {
+        let platform: String
+        let name: String
+        var id: String { platform + "/" + name }
+    }
+
+    let start: Start
+    @Environment(\.dismiss) private var dismiss
+    @Environment(InvestmentsService.self) private var investments
+
+    @State private var platform = ""
+    @State private var name = ""
+    @State private var units = ""
+    @State private var cost = ""
+    @State private var value = ""
+    @State private var saving = false
+    @State private var error: String?
+
+    private func number(_ s: String) -> Double? { Double(s.replacingOccurrences(of: ",", with: ".")) }
+    private var valid: Bool { !name.trimmingCharacters(in: .whitespaces).isEmpty && (number(value) ?? 0) > 0 }
+    private var updating: Bool { !start.name.isEmpty }
+
+    var body: some View {
+        NavigationStack {
+            Form {
+                Section {
+                    TextField("Where (Revolut, a bank, a broker)", text: $platform).disabled(updating)
+                    TextField("What (Nvidia, S&P 500 fund, gold)", text: $name).disabled(updating)
+                }
+                Section {
+                    TextField("Worth today, in euro", text: $value).keyboardType(.decimalPad)
+                    if !updating {
+                        TextField("Paid in total, in euro (optional)", text: $cost).keyboardType(.decimalPad)
+                        TextField("Units or shares (optional)", text: $units).keyboardType(.decimalPad)
+                    }
+                } footer: { Text("There is no live price. Update the value now and then; the Home balance uses the last value you saved.") }
+                if let error { Text(error).foregroundStyle(.red).font(.footnote) }
+            }
+            .navigationTitle(updating ? "Update value" : "Add investment")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } }
+                ToolbarItem(placement: .confirmationAction) {
+                    Button(saving ? "Saving…" : "Save") { Task { await save() } }.disabled(!valid || saving)
+                }
+            }
+            .onAppear { platform = start.platform; name = start.name }
+        }
+    }
+
+    private func save() async {
+        saving = true; error = nil
+        defer { saving = false }
+        do {
+            try await investments.addManual(
+                platform: platform.isEmpty ? "manual" : platform, name: name, units: updating ? nil : number(units),
+                costEur: updating ? nil : number(cost), valueEur: number(value) ?? 0)
+            dismiss()
+        } catch {
+            self.error = error.localizedDescription
+        }
     }
 }

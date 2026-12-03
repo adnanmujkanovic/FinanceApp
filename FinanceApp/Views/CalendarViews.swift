@@ -15,6 +15,7 @@ struct CalItem: Identifiable {
     let tint: Color
     let kids: [String]
     let driver: String?
+    let pickup: String?
     let going: [String]
     let source: String?          // name of the phone calendar it comes from; nil for our own events
     let own: FamilyEvent?
@@ -32,6 +33,7 @@ struct CalItem: Identifiable {
         tint = kind.color
         kids = e.kidNames
         driver = name(e.driverMemberID)
+        pickup = name(e.pickupMemberID)
         going = e.attendees.compactMap { name($0) }
         source = nil
         self.own = e
@@ -48,6 +50,7 @@ struct CalItem: Identifiable {
         tint = .gray
         kids = []
         driver = nil
+        pickup = nil
         going = []
         source = e.calendar.title
         own = nil
@@ -258,6 +261,9 @@ struct CalRow: View {
                 if let driver = item.driver {
                     Label("\(driver) takes them", systemImage: "car").font(.caption).foregroundStyle(.secondary)
                 }
+                if let pickup = item.pickup {
+                    Label("\(pickup) brings them home", systemImage: "house").font(.caption).foregroundStyle(.secondary)
+                }
                 if !item.going.isEmpty {
                     Label("Going: " + item.going.joined(separator: ", "), systemImage: "person.2").font(.caption).foregroundStyle(.secondary)
                 }
@@ -325,6 +331,7 @@ struct EventDetailView: View {
                 Section {
                     if !item.kids.isEmpty { LabeledContent("For", value: item.kids.joined(separator: ", ")) }
                     if let d = item.driver { LabeledContent("Takes them", value: d) }
+                    if let d = item.pickup { LabeledContent("Brings them home", value: d) }
                     if !item.going.isEmpty { LabeledContent("Going", value: item.going.joined(separator: ", ")) }
                     if let s = item.source { LabeledContent("Calendar", value: s) }
                 }
@@ -430,6 +437,7 @@ struct EventEditor: View {
     @State private var kids: [String] = []
     @State private var newKid = ""
     @State private var driver: UUID?
+    @State private var pickup: UUID?
     @State private var going = Set<UUID>()
     @State private var potID: UUID?
     @State private var note = ""
@@ -495,6 +503,10 @@ struct EventEditor: View {
                         Text("Nobody set").tag(UUID?.none)
                         ForEach(members) { Text($0.name).tag(UUID?.some($0.id)) }
                     }
+                    Picker("Brings them home", selection: $pickup) {
+                        Text("Nobody set").tag(UUID?.none)
+                        ForEach(members) { Text($0.name).tag(UUID?.some($0.id)) }
+                    }
                     ForEach(members) { m in
                         Toggle(m.name + " is going", isOn: Binding(
                             get: { going.contains(m.id) },
@@ -531,7 +543,7 @@ struct EventEditor: View {
         }
         title = e.title; kind = EventKind.from(e.kind); icon = e.icon; allDay = e.allDay; starts = e.startsAt
         if let end = e.endsAt { hasEnd = true; ends = end }
-        location = e.location; kids = e.kidNames; driver = e.driverMemberID; going = Set(e.attendees)
+        location = e.location; kids = e.kidNames; driver = e.driverMemberID; pickup = e.pickupMemberID; going = Set(e.attendees)
         potID = e.potID; note = e.note
     }
 
@@ -549,6 +561,7 @@ struct EventEditor: View {
         target.location = location.trimmingCharacters(in: .whitespaces)
         target.kidNames = kids
         target.driverMemberID = driver
+        target.pickupMemberID = pickup
         target.attendees = Array(going)
         target.potID = kind == .trip ? potID : nil
         target.note = note
