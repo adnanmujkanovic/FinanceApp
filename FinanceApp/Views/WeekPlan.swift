@@ -39,6 +39,7 @@ struct WeekPlan {
         payments: [PlannedPayment],
         bills: [BillInboxItem],
         meals: [MealEntry],
+        phoneEvents: [CalItem] = [],
         budgetLeftFening: Int?,
         members: [Member],
         calendar: Calendar = .current
@@ -59,6 +60,14 @@ struct WeekPlan {
             if !e.location.isEmpty { text += " · " + e.location }
             out.append(Entry(day: max(begin, calendar.startOfDay(for: e.startsAt)), text: text,
                              symbol: EventStyle.symbol(title: e.title, kind: kind, picked: e.icon), kind: .event))
+        }
+
+        // Events from the phone calendars the family chose (Apple or Google).
+        for i in phoneEvents where i.start < end && (i.end ?? i.start) >= begin {
+            var text = i.title
+            if !i.allDay { text = i.start.formatted(date: .omitted, time: .shortened) + " " + text }
+            if !i.location.isEmpty { text += " · " + i.location }
+            out.append(Entry(day: max(begin, calendar.startOfDay(for: i.start)), text: text, symbol: i.symbol, kind: .event))
         }
 
         for t in tasks where !t.deleted && !t.done {

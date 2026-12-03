@@ -14,6 +14,8 @@ struct WeekPlanView: View {
 
     @State private var weeksAhead = 0
 
+    @State private var phone = PhoneCalendars()
+
     private var start: Date {
         Calendar.current.date(byAdding: .day, value: 7 * weeksAhead, to: Calendar.current.startOfDay(for: .now)) ?? .now
     }
@@ -21,6 +23,7 @@ struct WeekPlanView: View {
     private var plan: WeekPlan {
         WeekPlan.build(
             from: start, events: events, tasks: tasks, payments: payments, bills: bills, meals: meals,
+            phoneEvents: phone.events(from: start, to: Calendar.current.date(byAdding: .day, value: 7, to: start) ?? start),
             budgetLeftFening: WeekPlan.budgetLeft(categories: categories, expenses: expenses),
             members: members
         )
@@ -54,6 +57,7 @@ struct WeekPlanView: View {
             }
         }
         .navigationTitle("Week")
+        .task { phone.refreshStatus() }
     }
 }
 
