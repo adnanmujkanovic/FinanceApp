@@ -9,6 +9,8 @@ struct FinanceWidgetsBundle: WidgetBundle {
         HomeWidget()
         LockCircularWidget()
         LockRectangularWidget()
+        HouseholdWidget()
+        HouseholdLockWidget()
         LogExpenseControl()
     }
 }

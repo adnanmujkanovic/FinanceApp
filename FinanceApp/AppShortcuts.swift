@@ -30,6 +30,12 @@ struct FinanceShortcuts: AppShortcutsProvider {
                 "What is on my to-do in \(.applicationName)",
                 "Any tasks for me in \(.applicationName)",
                 "What are my tasks in \(.applicationName)",
+                "What chores do I have left in \(.applicationName)",
+                "What are my chores in \(.applicationName)",
+                "What tasks are left in \(.applicationName)",
+                "What are my obligations in \(.applicationName)",
+                "What do I still have to do in \(.applicationName)",
+                "Hi, what do I have left in \(.applicationName)",
             ],
             shortTitle: "My tasks",
             systemImageName: "checklist"
