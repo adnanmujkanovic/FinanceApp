@@ -19,6 +19,11 @@ class RevolutAccountTests(unittest.TestCase):
     def setUp(self):
         self.st = detect.parse_text(text())
 
+    def test_coffee_is_not_a_fee(self):
+        from scripts.statements.revolut import classify
+        self.assertEqual(classify("The Coffee Bean & Tea Leaf", "Merchant")[1], "purchase")
+        self.assertEqual(classify("Card Delivery Fee", "Merchant")[1], "fee")
+
     def test_detected_as_revolut_and_every_account_adds_up(self):
         self.assertEqual(self.st.bank, "revolut")
         self.assertEqual(self.st.chain_problems(), [])

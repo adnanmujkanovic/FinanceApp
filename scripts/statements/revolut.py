@@ -60,7 +60,7 @@ def classify(description: str, category: str) -> tuple[str, str]:
         return d, "transfer"          # a person: could be family or a payment, so a human decides
     if cat == "refund":
         return d, "income"
-    if "fee" in low:
+    if re.search(r"\bfees?\b", low):
         return d, "fee"
     return d, "purchase"
 
