@@ -14,6 +14,9 @@ struct TodayView: View {
     @Query(filter: #Predicate<PlannedPayment> { $0.active }, sort: \PlannedPayment.dayOfMonth)
     private var bills: [PlannedPayment]
 
+    @Query(filter: #Predicate<Loan> { $0.active }) private var loans: [Loan]
+    @Query(filter: #Predicate<IncomeSource> { $0.active }) private var incomeSources: [IncomeSource]
+
     @Query(filter: #Predicate<FamilyEvent> { !$0.deleted }, sort: \FamilyEvent.startsAt) private var familyEvents: [FamilyEvent]
     @Query(filter: #Predicate<FamilyTask> { !$0.deleted && !$0.done }, sort: \FamilyTask.title) private var openTasks: [FamilyTask]
     @Query(filter: #Predicate<ShoppingItem> { !$0.deleted && !$0.bought }, sort: \ShoppingItem.name) private var toBuy: [ShoppingItem]
@@ -37,6 +40,20 @@ struct TodayView: View {
     }
     private var spentToday: Int { todays.reduce(0) { $0 + $1.amountFening } }
     private var spentMonth: Int { MonthStats.entries(expenses, in: .now).reduce(0) { $0 + $1.amountFening } }
+    /// Income minus bills and loans, minus what was spent so far this month. Nil until income is entered.
+    private var freeToSpend: Int? {
+        let fixed = FixedCosts.make(sources: incomeSources, bills: bills, loans: loans)
+        guard fixed.incomeFening > 0 else { return nil }
+        // Bills and loan payments are already inside the fixed costs, so leave them out of what was spent.
+        let fixedKeys = bills.map { TextNormalizer.normalize($0.name) } + loans.map { TextNormalizer.normalize($0.name) }
+        let variable = MonthStats.entries(expenses, in: .now).filter { e in
+            let labels = e.labels.map { $0.lowercased() }
+            if labels.contains("bill") || labels.contains("loan") { return false }
+            let item = TextNormalizer.normalize(e.item)
+            return !fixedKeys.contains { !$0.isEmpty && item.contains($0) }
+        }.reduce(0) { $0 + $1.amountFening }
+        return fixed.availableFening - variable
+    }
     private var daysLeft: Int { BudgetMath.daysRemaining(in: .now, today: .now) }
 
     private var allowance: Int {
@@ -228,6 +245,11 @@ struct TodayView: View {
             .lineLimit(1).minimumScaleFactor(0.6)
             if monthBudget > 0 {
                 if allowance > 0 { BudgetBar(progress: Double(spentToday) / Double(allowance)) }
+                if let free = freeToSpend {
+                    Text(free >= 0 ? "After fixed costs about \(Money.format(fening: free)) is free to spend this month"
+                                   : "Spending is \(Money.format(fening: -free)) over what is free after fixed costs")
+                        .font(.caption.weight(.semibold)).foregroundStyle(free >= 0 ? Color.green : Color.red)
+                }
                 Text("\(Money.format(fening: spentToday)) spent today · \(Money.format(fening: spentMonth)) of \(Money.format(fening: monthBudget)) this month · \(daysLeft) days left")
                     .font(.caption).foregroundStyle(.secondary)
             }

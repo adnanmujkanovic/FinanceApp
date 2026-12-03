@@ -16,6 +16,8 @@ struct WeekPlan {
     let entries: [Entry]
     let billsTotalFening: Int
     let budgetLeftFening: Int?
+    /// Expenses still without a category; mentioned in the Sunday summary so they get sorted.
+    var uncategorizedCount = 0
 
     var eventCount: Int { entries.filter { $0.kind == .event }.count }
     var taskCount: Int { entries.filter { $0.kind == .task }.count }
@@ -28,6 +30,7 @@ struct WeekPlan {
         if taskCount > 0 { parts.append(taskCount == 1 ? "1 task due" : "\(taskCount) tasks due") }
         if billCount > 0 { parts.append("\(billCount) bill\(billCount == 1 ? "" : "s") (\(Money.format(fening: billsTotalFening)))") }
         if let left = budgetLeftFening { parts.append("\(Money.format(fening: left)) left in the budget") }
+        if uncategorizedCount > 0 { parts.append("\(uncategorizedCount) to categorize") }
         return parts.joined(separator: " · ")
     }
 

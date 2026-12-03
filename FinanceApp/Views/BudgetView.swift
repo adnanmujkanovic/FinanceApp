@@ -123,10 +123,9 @@ struct BudgetView: View {
 
     /// Regular income, minus the bills and loan payments that happen no matter what, is what is left to spend.
     private var fixedCostsSection: some View {
-        let income = sources.reduce(0) { $0 + $1.amountFening }
-        let billsPerMonth = bills.filter(\.active).reduce(0) { $0 + PlannedMath.monthlyEquivalent($1) }
-        let loanPayments = loans.filter { !$0.paidFromSalary }.reduce(0) { $0 + $1.monthlyPaymentFening }
-        let available = income - billsPerMonth - loanPayments
+        let fixed = FixedCosts.make(sources: sources, bills: bills, loans: loans)
+        let income = fixed.incomeFening, billsPerMonth = fixed.billsFening, loanPayments = fixed.loanFening
+        let available = fixed.availableFening
         let gap = available - total
         return Section {
             LabeledContent("Regular income", value: Money.format(fening: income))
@@ -196,6 +195,7 @@ struct BudgetView: View {
             NavigationLink { HomeBalanceView() } label: { Label("Home balance: what we have now", systemImage: "house.and.flag.fill") }
             NavigationLink { RepayVsInvestView() } label: { Label("Repay a loan or invest?", systemImage: "scale.3d") }
             NavigationLink { SharedCostsView() } label: { Label("Shared costs: who owes whom", systemImage: "arrow.left.arrow.right") }
+            NavigationLink { ForecastView() } label: { Label("Next 12 months: where the money goes", systemImage: "chart.bar.xaxis") }
             NavigationLink { ProfitPlanView() } label: { Label("Expected money (profit share)", systemImage: "banknote") }
             NavigationLink { PropertiesView() } label: { Label("Properties and their value", systemImage: "building.2") }
             ForEach(pots) { p in

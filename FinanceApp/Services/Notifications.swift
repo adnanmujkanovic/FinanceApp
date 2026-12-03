@@ -188,7 +188,7 @@ enum Notifications {
         guard let sunday = cal.nextDate(after: now, matching: DateComponents(hour: 19, minute: 0, weekday: 1), matchingPolicy: .nextTime),
               let monday = cal.date(byAdding: .day, value: 1, to: cal.startOfDay(for: sunday)) else { return }
 
-        let plan = WeekPlan.build(
+        var plan = WeekPlan.build(
             from: monday,
             events: (try? context.fetch(FetchDescriptor<FamilyEvent>())) ?? [],
             tasks: (try? context.fetch(FetchDescriptor<FamilyTask>())) ?? [],
@@ -201,6 +201,8 @@ enum Notifications {
                 now: now),
             members: (try? context.fetch(FetchDescriptor<Member>())) ?? []
         )
+        let all = (try? context.fetch(FetchDescriptor<Expense>(predicate: #Predicate { !$0.deleted && $0.categoryID == nil }))) ?? []
+        plan.uncategorizedCount = all.filter { !$0.isTransfer }.count
         await schedule(id: "weekplan", at: sunday, title: "Your week ahead", body: plan.summary)
     }
 }

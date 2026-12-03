@@ -695,3 +695,25 @@ final class YearlyBillTests: XCTestCase {
         XCTAssertEqual(spent, 300)
     }
 }
+
+final class ForecastTests: XCTestCase {
+    func testForecastAddsExpectedMoneyInItsMonthAndYearlyBillsOnce() {
+        let now = date(2026, 12, 3)
+        let salary = IncomeSource(name: "Salary", amountFening: 400_000, dayOfMonth: 10)
+        let alarm = PlannedPayment(name: "Alarm", amountFening: 120_000, dayOfMonth: 10)
+        alarm.everyMonths = 12; alarm.anchorMonth = 9
+        let profit = Expectation(title: "Profit", amountFening: 6_000_000, expectedAt: date(2026, 12, 31))
+        let m = Forecast.months(now: now, startFening: 0, sources: [salary], bills: [alarm], loans: [],
+                                expectations: [profit], variableFening: 0)
+        XCTAssertEqual(m.count, 12)
+        XCTAssertEqual(m[0].inFening, 400_000 + 6_000_000)
+        XCTAssertEqual(m.filter { $0.outFening == 120_000 }.count, 1)
+    }
+
+    func testFixedCostsSkipLoansPaidFromSalary() {
+        let salary = IncomeSource(name: "Salary", amountFening: 400_000)
+        let loan = Loan(name: "ASA", originalFening: 1_000_000, balanceFening: 500_000, monthlyPaymentFening: 50_000)
+        loan.paidFromSalary = true
+        XCTAssertEqual(FixedCosts.make(sources: [salary], bills: [], loans: [loan]).availableFening, 400_000)
+    }
+}
