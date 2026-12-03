@@ -42,6 +42,48 @@ on conflict (household_id, source_ref) where source_ref <> '' do nothing;
 Privacy: bill details and account numbers never go in this repository. They live only in your Supabase project,
 which is protected by row-level security.
 
+## Revolut (account and investments)
+
+Revolut has no connection a personal app can use (its open-banking API is for regulated providers with a partner
+agreement and an eIDAS/OBIE certificate), so it is read from the statement you export: **Revolut app → Accounts →
+Statement → Consolidated, Excel/CSV**. One file covers every current account and the investments.
+
+```sh
+python3 scripts/statements/import_statement.py revolut.csv --check                                  # verify only
+python3 scripts/statements/import_statement.py revolut.csv --household <uuid> > account.sql          # spending
+python3 scripts/statements/import_statement.py revolut.csv --household <uuid> --investments > inv.sql  # portfolio
+```
+First add an account whose name contains "Revolut" (Settings → Accounts, type Current account). Run the first import with
+`--fix-balance` once so the balance matches.
+
+**Currency.** All spending is kept in BAM. Every line carries a euro value, even on the dollar account, and the BAM is
+fixed to the euro at 1.95583, so the conversion is exact. No exchange rate is guessed.
+
+**What each line becomes**
+
+| Revolut line | Result |
+|---|---|
+| Merchant payment (shop, card) | Expense. Matched to anything you already logged with the same converted amount within 3 days |
+| Fees (card delivery, plan fee) | Expense in "Fees and interest" |
+| Refund | Income |
+| Top-ups from your cards, exchanges, "To investment account", "To Robo portfolio" | Recorded as **internal** and ignored: money moving between your own accounts is not spending |
+| "Transfer to/from" a person | Held for review (family or a payment: you decide) |
+| Anything of 2,000 KM or more | Held for review |
+| Kids & Teen account | Left out |
+
+A top-up shows up on your BBI or Intesa statement as a purchase from "REVOLUT"; those lines are now held for review too,
+so topping up Revolut is not counted as spending twice.
+
+**Checks.** Each account's own running balance must add up to its closing balance, line by line. The dollar account is
+checked in dollars (its euro balance drifts with the exchange rate, so a euro check would wrongly fail). If anything
+disagrees, nothing is imported.
+
+**Investments.** Holdings are bought units minus sold units, merged when the same fund appears under two codes, with what
+they cost. The portfolio value is the figure printed on the statement; **there is no live price feed**, so the app shows
+cost per holding and the statement value for the total (Budget → Investments). Importing a newer statement replaces
+the old picture. Holdings are derived from the statement period, so use a statement that starts when the account was
+opened, or at least before you bought what you still hold.
+
 ## One purchase, one entry
 
 The same spend can reach the app four ways: you type it, the bank texts you, the shop emails a card receipt, and the

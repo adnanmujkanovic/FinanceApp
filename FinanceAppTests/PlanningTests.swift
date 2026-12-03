@@ -431,3 +431,18 @@ final class DuplicateMatchTests: XCTestCase {
         XCTAssertFalse(DuplicateMatch.isGeneric(item: "Konzum"))
     }
 }
+
+final class EuroMoneyTests: XCTestCase {
+    func testFixedPegConversion() {
+        XCTAssertEqual(Money.bamFening(euroCents: 100), 196)       // 1.00 EUR = 1.95583 KM
+        XCTAssertEqual(Money.bamFening(euroCents: 91339), 178_644) // 913.39 EUR
+        XCTAssertEqual(Money.bamFening(euroCents: -550), -1076)
+    }
+
+    func testEuroFormatting() {
+        XCTAssertEqual(Money.formatEuro(cents: 91339), "€913.39")
+        XCTAssertEqual(Money.formatEuro(cents: -989), "-€9.89")
+        XCTAssertEqual(Money.formatEuro(cents: 229, signed: true), "+€2.29")
+        XCTAssertEqual(Money.formatEuro(cents: 5), "€0.05")
+    }
+}

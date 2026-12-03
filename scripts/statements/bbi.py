@@ -33,6 +33,8 @@ def classify(desc: str) -> tuple[str, str]:
     if low.startswith(("naknada", "provizija")):
         return clean(desc.split(";")[0])[:40], "fee"
     merchant = clean(desc.split(";")[0])[:40]
+    if "revolut" in low:
+        return "Revolut", "transfer"      # topping up your own Revolut account is not spending
     if any(k in low for k in ("uplata", "isplata", "prenos", "doznaka", "nalog")):
         return merchant, "transfer"
     return merchant, "purchase"

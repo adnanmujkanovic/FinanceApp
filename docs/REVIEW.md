@@ -67,6 +67,7 @@ Things still missing that a user of those apps would notice, and the call made:
 | Bank SMS to expense | **Added later**: Shortcuts action with a permissive parser (see docs/AUTOMATIONS.md); tuned on invented samples, not real messages |
 | Bills from email | **Added later**: bills inbox filled by a Claude scan of Gmail |
 | Receipt photo / screenshot to expense | Not added: Later in the spec; needs a vision call in a second Edge Function |
+| Revolut account and stocks | **Added later** from the exported CSV (no API exists for personal accounts). Spending and holdings yes; live prices no, so holdings show cost and the total is the statement value |
 | Catch up on past months at first sign-in | **Added later**: the app files a request and shows its status; Claude (with Gmail access) runs docs/CATCHUP.md. Text messages cannot be collected on iPhone. It is started by asking Claude, not fully automatic yet |
 | Card receipts from Monri / CorvusPay | **Added later**: BAM receipts become expenses, linked to anything already logged; foreign-currency receipts are left to the statement import |
 | Payment-order approval emails | **Added later**: recorded as expenses at once, closes a bill with the same amount, links to the statement line later (see docs/AUTOMATIONS.md) |

@@ -2,6 +2,18 @@ import Foundation
 
 /// All money is integer fening (1 KM = 100 fening).
 enum Money {
+    /// The BAM is fixed to the euro at 1.95583, so this conversion is exact (to the fening), not an estimate.
+    static let bamPerEuro = 1.95583
+
+    static func bamFening(euroCents: Int) -> Int { Int((Double(euroCents) * bamPerEuro).rounded()) }
+
+    /// "€913.39", or "+€2.29" / "-€9.89" when `signed`.
+    static func formatEuro(cents: Int, signed: Bool = false) -> String {
+        let sign = cents < 0 ? "-" : (signed && cents > 0 ? "+" : "")
+        let a = abs(cents)
+        return "\(sign)€\(a / 100).\(String(format: "%02d", a % 100))"
+    }
+
     /// "15 KM" for whole amounts, "15,50 KM" otherwise (Bosnian decimal comma).
     static func format(fening: Int) -> String {
         let sign = fening < 0 ? "-" : ""

@@ -1,8 +1,9 @@
 #!/usr/bin/env python3
-"""Turn a bank statement PDF into the SQL that imports it.
+"""Turn a bank statement into the SQL that imports it: a BBI or Intesa PDF, or a Revolut consolidated statement (CSV).
 
     python3 scripts/statements/import_statement.py statement.pdf --check
     python3 scripts/statements/import_statement.py statement.pdf --household <uuid> > import.sql
+    python3 scripts/statements/import_statement.py revolut.csv --household <uuid> --investments > investments.sql
 
 --check parses the PDF, verifies that every running balance and the closing balance add up, and prints a summary
 (no transactions). Without it the tool prints one `select public.import_bank_statement(...)` statement. Run that SQL
@@ -17,16 +18,38 @@ sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", ".."))
 from scripts.statements import detect  # noqa: E402
 
 
+def print_investments(a) -> int:
+    import json
+    from scripts.statements import revolut
+    if not a.household:
+        print("-- --household is required", file=sys.stderr)
+        return 2
+    with open(a.pdf, encoding="utf-8-sig") as f:
+        inv = revolut.parse_investments(f.read())
+    if not inv["snapshots"]:
+        print("-- no investment section found in this file", file=sys.stderr)
+        return 2
+    payload = json.dumps(inv, ensure_ascii=False)
+    if "$inv$" in payload:
+        print("-- refusing: text contains the SQL quote tag", file=sys.stderr)
+        return 1
+    print(f"select public.import_investments('{a.household}', $inv${payload}$inv$::jsonb);")
+    return 0
+
+
 def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("pdf")
     ap.add_argument("--household", help="household uuid (required unless --check)")
     ap.add_argument("--check", action="store_true", help="parse and verify only")
+    ap.add_argument("--investments", action="store_true", help="Revolut CSV only: print the SQL for the portfolio (holdings, value) instead of the account")
     ap.add_argument("--review-threshold", type=float, default=2000.0, help="KM; larger lines are held for review")
     ap.add_argument("--fix-balance", action="store_true", help="move the account's opening balance to agree with the bank")
     a = ap.parse_args()
 
-    st = detect.parse_pdf(a.pdf)
+    if a.investments:
+        return print_investments(a)
+    st = detect.parse_file(a.pdf)
     problems = st.chain_problems()
 
     if a.check:

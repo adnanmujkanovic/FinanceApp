@@ -32,6 +32,7 @@ Details, competitor comparison and known gaps: [docs/REVIEW.md](docs/REVIEW.md).
 - **Cards and loans:** credit card and overdraft accounts with limits and negative balances ("Balance today" lets you type what the bank shows). Loans track what is left, interest, monthly payment and payoff date; "Record payment" logs the spend and lowers the balance by the principal. Month has a "What you owe" card.
 - **Collecting bills:** a bills inbox on Today and Budget (Claude fills it from Gmail), and a Shortcuts action that turns a bank SMS into an expense. Card receipts from Monri and CorvusPay and payment-order approval emails from BBI and Intesa are recorded as expenses within minutes. Monthly BBI and Intesa PDF statements are imported automatically: matched against your entries, missing lines added, transfers held for review, balance checked. See [docs/AUTOMATIONS.md](docs/AUTOMATIONS.md).
 - **Catch-up:** after sign-in the app offers to collect the past 3 months from email (statements, card receipts, bills, payment notices); Claude does it from the project that has Gmail access. See [docs/CATCHUP.md](docs/CATCHUP.md).
+- **Revolut:** the account and the investments are read from the exported consolidated statement (CSV): spending in BAM at the fixed euro rate, internal moves ignored, holdings and portfolio value under Budget → Investments. No live connection and no live prices.
 - **Also:** budget nudges at 80% and 100%, optional Face ID lock, iPad sidebar layout, dark mode.
 
 ## Layout
@@ -45,7 +46,7 @@ FinanceApp/                  App target
   Views/  Sync/  Services/  Data/Seeder.swift  AppShortcuts.swift
 FinanceWidgets/              Widget extension: home, lock screen, Control
 FinanceAppTests/             Unit tests (written, not yet run)
-supabase/migrations/         0001 schema, 0002 sync + planning, 0003 income, 0004 loans + cards + income sources, 0005 bill inbox, 0006 bank statement import, 0007 payment orders, 0008 card payments, 0009 catch-up
+supabase/migrations/         0001 schema, 0002 sync + planning, 0003 income, 0004 loans + cards + income sources, 0005 bill inbox, 0006 bank statement import, 0007 payment orders, 0008 card payments, 0009 catch-up, 0010 investments
 supabase/functions/categorize/
 supabase/tests/              Postgres behaviour tests
 scripts/mirror_csv.py        Database -> expenses/expenses.csv

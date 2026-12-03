@@ -52,6 +52,14 @@ struct BudgetView: View {
     var body: some View {
         NavigationStack {
             Form {
+                Section {
+                    NavigationLink {
+                        InvestmentsView()
+                    } label: {
+                        Label("Investments", systemImage: "chart.line.uptrend.xyaxis")
+                    }
+                } footer: { Text("Revolut stocks and robo-advisor, from your statement.") }
+
                 BillInboxSection(title: "Bills to pay (from email)")
                 incomeSection
                 IncomeSourcesSection()

@@ -32,6 +32,8 @@ def classify(desc: str) -> tuple[str, str]:
     low = desc.lower()
     if low.startswith("naknada") or low.startswith("provizija"):
         return clean(desc.split(" - ")[0]), "fee"
+    if "revolut" in low:
+        return "Revolut", "transfer"      # topping up your own Revolut account is not spending
     if "naplata po kred" in low:
         return "Credit card repayment", "transfer"
     m = re.match(r"kupovina (?:visa|mastercard|maestro)[\w ]*?karticom\s*-\s*(.+)$", desc, re.I)

@@ -28,6 +28,9 @@ class Statement:
     lines: list[Line] = field(default_factory=list)
     # Problems a parser found while reading (for example a printed amount that disagrees with the balance change).
     parse_problems: list[str] = field(default_factory=list)
+    # True when the parser already checked each account's own running balance (a statement covering several accounts
+    # has no single balance chain, so chain_problems() reports only what the parser found).
+    verified_per_account: bool = False
 
     def source_ref(self) -> str:
         """Stable id for this statement so importing the same PDF twice is a no-op."""
@@ -36,6 +39,8 @@ class Statement:
     def chain_problems(self) -> list[str]:
         """Checks that opening + every line = the printed balance after each line, and = closing at the end."""
         problems = list(self.parse_problems)
+        if self.verified_per_account:
+            return problems
         bal = self.opening_fening
         for i, ln in enumerate(self.lines, 1):
             bal += ln.amount_fening
