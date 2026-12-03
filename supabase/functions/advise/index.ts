@@ -43,7 +43,7 @@ Deno.serve(async (req) => {
   const { data: snapshot, error } = await supabase.rpc("advisor_snapshot", { p_household: household });
   if (error || !snapshot) return json({ error: error?.message ?? "no data" }, 401);
 
-  const key = Deno.env.get("ANTHROPIC_API_KEY");
+  const key = (Deno.env.get("ANTHROPIC_API_KEY") ?? "").trim().replace(/^["']|["']$/g, "");
   if (!key) return json({ error: "server is missing ANTHROPIC_API_KEY" }, 500);
 
   const prompt =
