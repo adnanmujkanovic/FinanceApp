@@ -48,7 +48,7 @@ struct FamilyHubView: View {
                                 Text("Trips, kids' sport, who takes whom.").font(.subheadline).foregroundStyle(.secondary)
                             }
                             ForEach(upcoming) { e in
-                                EventRow(event: e, members: members)
+                                CalRow(item: CalItem(own: e, members: members))
                             }
                         }
                         .card()

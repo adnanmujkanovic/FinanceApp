@@ -199,6 +199,10 @@ final class FamilyEvent {
     var deleted: Bool
     var updatedAt: Date
     var needsSync: Bool
+    /// SF Symbol chosen by hand; empty means pick one from the title (see EventStyle).
+    var icon: String = ""
+    /// Comma separated names of the children this is for.
+    var kids: String = ""
 
     init(id: UUID = UUID(), title: String, startsAt: Date = .now) {
         self.id = id
@@ -212,6 +216,11 @@ final class FamilyEvent {
         self.deleted = false
         self.updatedAt = .now
         self.needsSync = true
+    }
+
+    var kidNames: [String] {
+        get { kids.split(separator: ",").map { $0.trimmingCharacters(in: .whitespaces) }.filter { !$0.isEmpty } }
+        set { kids = newValue.joined(separator: ", ") }
     }
 
     var attendees: [UUID] {

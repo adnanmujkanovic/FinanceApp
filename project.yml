@@ -41,6 +41,7 @@ targets:
         AppGroupID: group.$(BUNDLE_PREFIX).financeapp
         SupabaseHost: $(SUPABASE_HOST)
         SupabaseAnonKey: $(SUPABASE_ANON_KEY)
+        NSCalendarsFullAccessUsageDescription: Show the calendars you choose (for example the family Google calendar) next to your family events.
         NSFaceIDUsageDescription: Unlock your household expenses with Face ID.
         UISupportedInterfaceOrientations:
           - UIInterfaceOrientationPortrait

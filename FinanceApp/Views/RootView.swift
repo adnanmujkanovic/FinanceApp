@@ -115,6 +115,7 @@ struct RootView: View {
                 sync.requestSync()
                 Notifications.evaluateNudges(in: context)
                 Task { await Notifications.rescheduleBillReminders(in: context) }
+                Task { await Notifications.rescheduleEventReminders(in: context) }
             case .background:
                 lock.lockIfNeeded()
             default:

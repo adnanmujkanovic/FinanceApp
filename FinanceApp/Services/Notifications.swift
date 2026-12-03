@@ -71,4 +71,45 @@ enum Notifications {
             try? await center.add(UNNotificationRequest(identifier: "bill.\(p.id.uuidString)", content: content, trigger: trigger))
         }
     }
+
+    // MARK: Family calendar reminders
+
+    /// One reminder an hour before each upcoming family event (all-day events: 19:00 the evening before).
+    /// Rebuilt from scratch each time; iOS keeps at most 64 pending, so only the next 50 events are scheduled.
+    static func rescheduleEventReminders(in context: ModelContext, now: Date = .now) async {
+        let center = UNUserNotificationCenter.current()
+        let settings = await center.notificationSettings()
+        if settings.authorizationStatus == .notDetermined { _ = await requestAuthorization() }
+
+        let pending = await center.pendingNotificationRequests()
+        center.removePendingNotificationRequests(withIdentifiers: pending.map(\.identifier).filter { $0.hasPrefix("event.") })
+
+        let all = (try? context.fetch(FetchDescriptor<FamilyEvent>(predicate: #Predicate { !$0.deleted }, sortBy: [SortDescriptor(\.startsAt)]))) ?? []
+        let members = (try? context.fetch(FetchDescriptor<Member>())) ?? []
+        let cal = Calendar.current
+        var scheduled = 0
+        for e in all {
+            var fire = e.startsAt.addingTimeInterval(-3600)
+            if e.allDay {
+                let dayBefore = cal.date(byAdding: .day, value: -1, to: cal.startOfDay(for: e.startsAt)) ?? e.startsAt
+                fire = cal.date(bySettingHour: 19, minute: 0, second: 0, of: dayBefore) ?? dayBefore
+            }
+            guard fire > now else { continue }
+            if scheduled >= 50 { break }
+
+            let content = UNMutableNotificationContent()
+            content.title = e.allDay ? "Tomorrow: \(e.title)" : "In 1 hour: \(e.title)"
+            var parts: [String] = []
+            if !e.allDay { parts.append(e.startsAt.formatted(date: .omitted, time: .shortened)) }
+            if !e.kidNames.isEmpty { parts.append(e.kidNames.joined(separator: ", ")) }
+            if !e.location.isEmpty { parts.append(e.location) }
+            if let d = e.driverMemberID, let name = members.first(where: { $0.id == d })?.name { parts.append("\(name) takes them") }
+            content.body = parts.joined(separator: " · ")
+            content.sound = .default
+            let comps = cal.dateComponents([.year, .month, .day, .hour, .minute], from: fire)
+            let trigger = UNCalendarNotificationTrigger(dateMatching: comps, repeats: false)
+            try? await center.add(UNNotificationRequest(identifier: "event.\(e.id.uuidString)", content: content, trigger: trigger))
+            scheduled += 1
+        }
+    }
 }

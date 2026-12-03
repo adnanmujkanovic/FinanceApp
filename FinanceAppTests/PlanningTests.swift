@@ -473,3 +473,23 @@ final class GoalMathTests: XCTestCase {
         XCTAssertEqual(GoalMath.neededPerMonth(pot), 0)
     }
 }
+
+final class EventStyleTests: XCTestCase {
+    func testIconComesFromTheTitle() {
+        XCTAssertEqual(EventStyle.symbol(title: "Odbojka", kind: .kids, picked: ""), "figure.volleyball")
+        XCTAssertEqual(EventStyle.symbol(title: "Singing lesson", kind: .kids, picked: ""), "mic.fill")
+        XCTAssertEqual(EventStyle.symbol(title: "Plivanje", kind: .other, picked: ""), "figure.pool.swim")
+    }
+
+    func testPickedIconWinsAndUnknownFallsBackToTheType() {
+        XCTAssertEqual(EventStyle.symbol(title: "Odbojka", kind: .kids, picked: "star.fill"), "star.fill")
+        XCTAssertEqual(EventStyle.symbol(title: "Something", kind: .trip, picked: ""), "airplane")
+    }
+
+    func testKidNamesRoundTrip() {
+        let e = FamilyEvent(title: "x")
+        e.kidNames = ["Ema", "Lana"]
+        XCTAssertEqual(e.kids, "Ema, Lana")
+        XCTAssertEqual(e.kidNames, ["Ema", "Lana"])
+    }
+}
