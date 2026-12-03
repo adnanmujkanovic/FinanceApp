@@ -34,6 +34,8 @@ struct FamilyHubView: View {
         NavigationStack {
             ScrollView {
                 VStack(alignment: .leading, spacing: 16) {
+                    HomeBalanceCard()
+
                     LazyVGrid(columns: [GridItem(.flexible(), spacing: 12), GridItem(.flexible(), spacing: 12)], spacing: 12) {
                         tile("Shopping", icon: "cart.fill", tint: .orange,
                              detail: toBuy.isEmpty ? "Nothing to buy" : "\(toBuy.count) to buy") { ShoppingListView() }

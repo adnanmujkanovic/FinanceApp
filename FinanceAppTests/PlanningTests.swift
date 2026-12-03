@@ -633,3 +633,21 @@ final class DecisionTests: XCTestCase {
         XCTAssertNil(PortfolioMath.concentrationNote(even))
     }
 }
+
+final class HomeBalanceTests: XCTestCase {
+    func testNetWorthCombinesCashCardsLoansAndInvestments() {
+        let bank = Account(name: "BBI", type: .current)
+        bank.openingBalanceFening = 500_000
+        let card = Account(name: "Visa", type: .credit)
+        card.openingBalanceFening = -100_000
+        let loan = Loan(name: "Mortgage", originalFening: 5_000_000, balanceFening: 4_000_000)
+        let source = IncomeSource(name: "Salary", amountFening: 500_000)
+        let b = HomeBalance.make(accounts: [bank, card], expenses: [], incomes: [], loans: [loan],
+                                 sources: [source], pots: [], investmentsEurCents: 100_000)
+        XCTAssertEqual(b.onHandFening, 500_000)
+        XCTAssertEqual(b.cardDebtFening, 100_000)
+        XCTAssertEqual(b.freeAfterCardsFening, 400_000)
+        XCTAssertEqual(b.monthlyIncomeFening, 500_000)
+        XCTAssertEqual(b.netWorthFening, 500_000 + 195_583 - 100_000 - 4_000_000)
+    }
+}

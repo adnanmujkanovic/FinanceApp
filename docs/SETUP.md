@@ -29,6 +29,7 @@ turn on family sync, Claude categorization and chat access.
    - `supabase/migrations/0016_chores_split_push.sql`
    - `supabase/migrations/0017_loan_paid_from_salary.sql`
    - `supabase/migrations/0018_position_value.sql`
+   - `supabase/migrations/0019_income_one_off.sql`
 3. Optional check: `supabase/tests/00_auth_stub.sql` and `01_behaviour.sql` exercise row-level
    security, the household invite flow, newest-wins conflicts and the CSV view. They are written for a
    scratch Postgres (they create fake `auth` objects), so **do not run them on the real project**.
