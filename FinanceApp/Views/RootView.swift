@@ -189,7 +189,11 @@ struct ToastView: View {
                 VStack(alignment: .leading, spacing: 2) {
                     Text("Saved \(Money.format(fening: e.amountFening))")
                         .font(.subheadline.weight(.semibold))
-                    if !e.item.isEmpty { Text(e.item).font(.caption).foregroundStyle(.secondary).lineLimit(1) }
+                    if let note = toast.note {
+                        Text(note).font(.caption).foregroundStyle(.green).lineLimit(2)
+                    } else if !e.item.isEmpty {
+                        Text(e.item).font(.caption).foregroundStyle(.secondary).lineLimit(1)
+                    }
                 }
                 Spacer(minLength: 8)
                 Menu {

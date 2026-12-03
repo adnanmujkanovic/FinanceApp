@@ -368,3 +368,66 @@ final class BillInboxTests: XCTestCase {
         XCTAssertEqual(back.status, "pending")
     }
 }
+
+/// The pairing rules that stop one purchase becoming two entries when it is typed, texted by the bank and emailed as a receipt.
+final class DuplicateMatchTests: XCTestCase {
+    private let now = Date()
+    private let intesa = UUID()
+    private let bbi = UUID()
+
+    private func entry(_ amount: Int, labels: [String] = [], account: UUID? = nil, secondsAgo: TimeInterval = 0) -> Expense {
+        Expense(occurredAt: now.addingTimeInterval(-secondsAgo), item: "x", amountFening: amount, accountID: account, labels: labels)
+    }
+
+    func testTextConfirmsTypedEntry() {
+        let typed = entry(250)
+        XCTAssertTrue(DuplicateMatch.candidateForSMS(amount: 250, accountID: intesa, at: now, in: [typed]) === typed)
+    }
+
+    func testTypedJoinsTextEntryButNotTwice() {
+        let fromText = entry(250, labels: ["sms"], account: intesa)
+        XCTAssertTrue(DuplicateMatch.candidateForManual(amount: 250, accountID: nil, at: now, in: [fromText]) === fromText)
+        fromText.labels.append("hand")
+        XCTAssertNil(DuplicateMatch.candidateForManual(amount: 250, accountID: nil, at: now, in: [fromText]))
+    }
+
+    func testTypedEntryIsNeverACandidateForAnotherTypedEntry() {
+        XCTAssertNil(DuplicateMatch.candidateForManual(amount: 250, accountID: nil, at: now, in: [entry(250)]))
+    }
+
+    func testOneTextConfirmsOnlyOneEntry() {
+        let first = entry(250, labels: ["sms", "hand"], account: intesa, secondsAgo: 60)
+        let second = entry(250, secondsAgo: 10)
+        XCTAssertTrue(DuplicateMatch.candidateForSMS(amount: 250, accountID: intesa, at: now, in: [first, second]) === second)
+        XCTAssertNil(DuplicateMatch.candidateForSMS(amount: 250, accountID: intesa, at: now, in: [first]))
+    }
+
+    func testReceiptEntryCanBeConfirmedByTextAndJoinedByHand() {
+        let receipt = entry(4440, labels: ["online"], account: intesa)
+        XCTAssertTrue(DuplicateMatch.candidateForSMS(amount: 4440, accountID: intesa, at: now, in: [receipt]) === receipt)
+        XCTAssertTrue(DuplicateMatch.candidateForManual(amount: 4440, accountID: nil, at: now, in: [receipt]) === receipt)
+    }
+
+    func testDifferentAmountTimeOrAccountNeverMatch() {
+        let e = entry(500, labels: ["sms"], account: bbi)
+        XCTAssertNil(DuplicateMatch.candidateForManual(amount: 501, accountID: nil, at: now, in: [e]))
+        XCTAssertNil(DuplicateMatch.candidateForManual(amount: 500, accountID: intesa, at: now, in: [e]))
+        let old = entry(500, labels: ["sms"], secondsAgo: 5 * 3600)
+        XCTAssertNil(DuplicateMatch.candidateForManual(amount: 500, accountID: nil, at: now, in: [old]))
+        let deleted = entry(500, labels: ["sms"]); deleted.deleted = true
+        XCTAssertNil(DuplicateMatch.candidateForManual(amount: 500, accountID: nil, at: now, in: [deleted]))
+    }
+
+    func testNearestInTimeWins() {
+        let near = entry(250, secondsAgo: 60), far = entry(250, secondsAgo: 3000)
+        XCTAssertTrue(DuplicateMatch.candidateForSMS(amount: 250, accountID: nil, at: now, in: [far, near]) === near)
+    }
+
+    func testGenericItemNamesAreReplaceable() {
+        XCTAssertTrue(DuplicateMatch.isGeneric(item: "Card payment"))
+        XCTAssertTrue(DuplicateMatch.isGeneric(item: "POS purchase"))
+        XCTAssertTrue(DuplicateMatch.isGeneric(item: "Payment order 1031307"))
+        XCTAssertTrue(DuplicateMatch.isGeneric(item: ""))
+        XCTAssertFalse(DuplicateMatch.isGeneric(item: "Konzum"))
+    }
+}

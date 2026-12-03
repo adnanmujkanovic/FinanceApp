@@ -42,6 +42,26 @@ on conflict (household_id, source_ref) where source_ref <> '' do nothing;
 Privacy: bill details and account numbers never go in this repository. They live only in your Supabase project,
 which is protected by row-level security.
 
+## One purchase, one entry
+
+The same spend can reach the app four ways: you type it, the bank texts you, the shop emails a card receipt, and the
+monthly statement lists it. They are recognised as one purchase and never added twice.
+
+| First | Then | Result |
+|---|---|---|
+| You type it | The bank text arrives | The text **confirms** your entry (and fills in the account if you left it out) |
+| The bank text arrives | You type it | Your entry **joins** the text's entry; a typed name replaces "Card payment" and the category is looked up |
+| A card receipt email | You type it, or the text arrives | Both attach to the receipt's entry |
+| Any of these | The statement | The statement line links to the existing entry (same amount within 3 days) |
+
+How it decides: same amount, within 3 hours of each other (receipts: 12 hours, statements: 3 days), and the same account
+when both are known. Each bank text confirms one entry and each typed entry joins one bank entry, so **two real coffees of
+the same price stay two entries**. When your entry joined an existing one, the toast says so ("Matched with your bank text or
+receipt, not added twice"). The widget buttons, Siri, the keypad, "Mark paid" on bills and loan payments all use the same rule.
+
+Not covered: the same purchase typed with a different amount (for example a tip added), or logged more than 3 hours apart.
+Those show up as two entries; delete one, or tell me the pattern and I will widen the rule.
+
 ## Card receipts from payment gateways (Monri, CorvusPay)
 
 Many Bosnian shops take card payments through a gateway that emails a receipt. These are picked up automatically:

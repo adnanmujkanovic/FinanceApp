@@ -137,10 +137,10 @@ struct TodayView: View {
 @MainActor
 enum BillStore {
     static func markPaid(_ bill: PlannedPayment, memberID: UUID?, in context: ModelContext) {
-        let e = ExpenseStore.add(
+        let e = ExpenseStore.addManual(
             item: bill.name, amountFening: bill.amountFening,
             accountID: bill.accountID, memberID: memberID, labels: ["bill"], in: context
-        )
+        ).expense
         if let cat = bill.categoryID {
             e.categoryID = cat
             e.categorySource = .manual

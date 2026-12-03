@@ -5,11 +5,11 @@ import SwiftData
 enum BillInboxStore {
     /// Logs the bill as spending (category learned from earlier payments to the same vendor) and closes it.
     static func markPaid(_ bill: BillInboxItem, accountID: UUID?, memberID: UUID?, in context: ModelContext) {
-        let e = ExpenseStore.add(
+        // Joins the bank text or card receipt for the same payment if it is already here, instead of adding it twice.
+        ExpenseStore.addManual(
             item: bill.vendor, amountFening: bill.amountFening,
             accountID: accountID, memberID: memberID, labels: ["bill"], in: context
         )
-        _ = e
         bill.status = BillInboxItem.paid
         bill.updatedAt = .now
         bill.needsSync = true

@@ -39,12 +39,13 @@ struct QuickLogItemIntent: AppIntent {
     @MainActor
     func perform() async throws -> some IntentResult {
         let context = Persistence.makeContainer().mainContext
-        let e = ExpenseStore.add(
+        let r = ExpenseStore.addManual(
             item: item, amountFening: amountFening,
             accountID: IntentDefaults.accountID, memberID: IntentDefaults.memberID,
             in: context
         )
-        LastLogged.record(id: e.id, name: item)
+        // Joined to an existing entry (bank text or receipt)? Then "undo" must not delete that entry, so no undo state.
+        if !r.matchedExisting { LastLogged.record(id: r.expense.id, name: item) }
         ExpenseStore.reloadWidgets()
         return .result()
     }
@@ -111,15 +112,17 @@ struct LogExpenseIntent: AppIntent {
             return .result(dialog: "The amount has to be more than zero.")
         }
         let context = Persistence.makeContainer().mainContext
-        let e = ExpenseStore.add(
+        let r = ExpenseStore.addManual(
             item: item, amountFening: fening,
             accountID: IntentDefaults.accountID, memberID: IntentDefaults.memberID,
             in: context
         )
-        LastLogged.record(id: e.id, name: item)
+        let e = r.expense
+        if !r.matchedExisting { LastLogged.record(id: e.id, name: item) }
         let category = ExpenseStore.categoryName(for: e, in: context)
         let summary = Money.format(fening: fening) + (category.map { " · \($0)" } ?? "")
-        return .result(dialog: IntentDialog(stringLiteral: "Logged " + summary))
+        let prefix = r.matchedExisting ? "Matched with your bank text, not added twice: " : "Logged "
+        return .result(dialog: IntentDialog(stringLiteral: prefix + summary))
     }
 }
 
@@ -163,22 +166,15 @@ struct LogFromTextIntent: AppIntent {
             return .result(dialog: IntentDialog(stringLiteral: "Logged income " + Money.format(fening: parsed.amountFening)))
 
         case .expense:
-            // The same payment is often also typed by hand: skip it if one with this amount was saved in the last 20 minutes.
-            let cutoff = Date().addingTimeInterval(-20 * 60)
-            let amount = parsed.amountFening
-            let recent = (try? context.fetch(FetchDescriptor<Expense>(
-                predicate: #Predicate { !$0.deleted && $0.amountFening == amount && $0.occurredAt > cutoff }
-            ))) ?? []
-            if !recent.isEmpty {
-                return .result(dialog: IntentDialog(stringLiteral: "Already logged " + Money.format(fening: amount) + "."))
-            }
-            let e = ExpenseStore.add(
-                item: parsed.merchant ?? "Card payment", amountFening: amount,
-                accountID: accountID, memberID: IntentDefaults.memberID, in: context
-            )
-            LastLogged.record(id: e.id, name: e.item)
-            let category = ExpenseStore.categoryName(for: e, in: context)
-            let message = "Logged " + Money.format(fening: amount) + (category.map { " · " + $0 } ?? "")
+            // The same payment is often also typed by hand, or arrives as a card receipt: confirm that entry instead of adding another.
+            let r = ExpenseStore.addFromSMS(merchant: parsed.merchant, amountFening: parsed.amountFening,
+                                            accountID: accountID, memberID: IntentDefaults.memberID, in: context)
+            if !r.matchedExisting { LastLogged.record(id: r.expense.id, name: r.expense.item) }
+            let category = ExpenseStore.categoryName(for: r.expense, in: context)
+            let tail = category.map { " · " + $0 } ?? ""
+            let message = r.matchedExisting
+                ? "Matched what you already logged: " + Money.format(fening: parsed.amountFening) + tail
+                : "Logged " + Money.format(fening: parsed.amountFening) + tail
             return .result(dialog: IntentDialog(stringLiteral: message))
         }
     }

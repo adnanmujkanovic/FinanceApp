@@ -118,6 +118,86 @@ enum ExpenseStore {
         return expense
     }
 
+    struct AddResult {
+        let expense: Expense
+        /// True when the spend turned out to be one already on the phone (from a bank text or card receipt),
+        /// so it was joined to that entry instead of being added a second time.
+        let matchedExisting: Bool
+    }
+
+    /// Entries of the same amount close in time: the only ones that can be the same purchase.
+    static func nearbyExpenses(amount: Int, around date: Date, in context: ModelContext) -> [Expense] {
+        let lo = date.addingTimeInterval(-DuplicateMatch.window)
+        let hi = date.addingTimeInterval(DuplicateMatch.window)
+        let d = FetchDescriptor<Expense>(predicate: #Predicate {
+            !$0.deleted && $0.amountFening == amount && $0.occurredAt >= lo && $0.occurredAt <= hi
+        })
+        return (try? context.fetch(d)) ?? []
+    }
+
+    /// A spend a person entered (keypad, widget button, Siri). If the bank's text or a card receipt for it is already
+    /// here, join that entry instead of adding the purchase twice.
+    @discardableResult
+    static func addManual(
+        item: String,
+        amountFening: Int,
+        accountID: UUID?,
+        memberID: UUID?,
+        occurredAt: Date = .now,
+        labels: [String] = [],
+        note: String = "",
+        in context: ModelContext
+    ) -> AddResult {
+        let near = nearbyExpenses(amount: amountFening, around: occurredAt, in: context)
+        guard let e = DuplicateMatch.candidateForManual(amount: amountFening, accountID: accountID, at: occurredAt, in: near) else {
+            let created = add(item: item, amountFening: amountFening, accountID: accountID, memberID: memberID,
+                              occurredAt: occurredAt, labels: labels, note: note, in: context)
+            return AddResult(expense: created, matchedExisting: false)
+        }
+
+        let typed = item.trimmingCharacters(in: .whitespacesAndNewlines)
+        if !typed.isEmpty, DuplicateMatch.isGeneric(item: e.item) { e.item = typed }
+        if e.categoryID == nil, !e.item.isEmpty {
+            let r = Categorizer.resolve(item: e.item, memory: memoryMap(in: context), rules: ruleList(in: context))
+            if let id = r.categoryID { e.categoryID = id; e.categorySource = r.source; e.confidence = r.confidence }
+        }
+        for l in labels + [DuplicateMatch.handLabel] where !e.labels.contains(l) { e.labels.append(l) }
+        if e.accountID == nil { e.accountID = accountID }
+        if e.memberID == nil { e.memberID = memberID }
+        if e.note.isEmpty { e.note = note }
+        touch(e)
+        try? context.save()
+        reloadWidgets()
+        return AddResult(expense: e, matchedExisting: true)
+    }
+
+    /// A bank text about a payment. If that spend is already here (typed by hand, or from a card receipt), the text
+    /// confirms it instead of adding a second entry.
+    @discardableResult
+    static func addFromSMS(
+        merchant: String?,
+        amountFening: Int,
+        accountID: UUID?,
+        memberID: UUID?,
+        in context: ModelContext
+    ) -> AddResult {
+        let now = Date()
+        let near = nearbyExpenses(amount: amountFening, around: now, in: context)
+        guard let e = DuplicateMatch.candidateForSMS(amount: amountFening, accountID: accountID, at: now, in: near) else {
+            let created = add(item: merchant ?? "Card payment", amountFening: amountFening, accountID: accountID,
+                              memberID: memberID, labels: [DuplicateMatch.smsLabel], in: context)
+            return AddResult(expense: created, matchedExisting: false)
+        }
+        // An entry with no bank side is a person's own entry: the text is its bank side, and it already has its hand side.
+        if !DuplicateMatch.hasBankSide(e), !e.labels.contains(DuplicateMatch.handLabel) { e.labels.append(DuplicateMatch.handLabel) }
+        e.labels.append(DuplicateMatch.smsLabel)
+        if e.accountID == nil { e.accountID = accountID }
+        touch(e)
+        try? context.save()
+        reloadWidgets()
+        return AddResult(expense: e, matchedExisting: true)
+    }
+
     /// A manual fix: overwrites the entry's category and the memory for its item text.
     static func setCategory(_ expense: Expense, to category: ExpenseCategory, in context: ModelContext) {
         expense.categoryID = category.id

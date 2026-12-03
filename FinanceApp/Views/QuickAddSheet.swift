@@ -127,7 +127,7 @@ struct QuickAddSheet: View {
             .split(separator: ",")
             .map { $0.trimmingCharacters(in: .whitespaces) }
             .filter { !$0.isEmpty }
-        let saved = ExpenseStore.add(
+        let result = ExpenseStore.addManual(
             item: item,
             amountFening: amount.fening,
             accountID: accountID,
@@ -139,7 +139,7 @@ struct QuickAddSheet: View {
         )
         if let accountID { lastAccountID = accountID.uuidString }
         Haptics.success()
-        toast.show(saved.id)
+        toast.show(result.expense.id, note: result.matchedExisting ? "Matched with your bank text or receipt, not added twice" : nil)
         dismiss()
     }
 

@@ -129,10 +129,10 @@ enum LoanStore {
     /// balance by the principal part only. The category is created on first use.
     static func recordPayment(_ loan: Loan, amountFening: Int, memberID: UUID?, in context: ModelContext) {
         let principal = LoanMath.principalPortion(payment: amountFening, balance: loan.balanceFening, aprPercent: loan.aprPercent)
-        let e = ExpenseStore.add(
+        let e = ExpenseStore.addManual(
             item: "Loan: \(loan.name)", amountFening: amountFening,
             accountID: loan.accountID, memberID: memberID, labels: ["loan"], in: context
-        )
+        ).expense
         let cats = (try? context.fetch(FetchDescriptor<ExpenseCategory>())) ?? []
         let category = cats.first { $0.name == categoryName } ?? {
             let c = ExpenseCategory(name: categoryName, group: .needs, icon: "building.columns", sortOrder: cats.count)

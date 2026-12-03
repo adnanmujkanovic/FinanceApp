@@ -78,10 +78,12 @@ struct Chip: View {
 @MainActor
 final class ToastState {
     private(set) var expenseID: UUID?
+    private(set) var note: String?
     private var task: Task<Void, Never>?
 
-    func show(_ id: UUID) {
+    func show(_ id: UUID, note: String? = nil) {
         expenseID = id
+        self.note = note
         task?.cancel()
         task = Task { [weak self] in
             try? await Task.sleep(for: .seconds(5))
@@ -93,5 +95,6 @@ final class ToastState {
     func dismiss() {
         task?.cancel()
         expenseID = nil
+        note = nil
     }
 }
