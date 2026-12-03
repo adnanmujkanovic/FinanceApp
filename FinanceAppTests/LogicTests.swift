@@ -7,6 +7,10 @@ final class MoneyTests: XCTestCase {
         XCTAssertEqual(Money.format(fening: 1550), "15,50 KM")
         XCTAssertEqual(Money.format(fening: 5), "0,05 KM")
         XCTAssertEqual(Money.format(fening: -2500), "-25 KM")
+        XCTAssertEqual(Money.format(fening: 119_590_213), "1.195.902,13 KM")
+        XCTAssertEqual(Money.format(fening: -46_517_582), "-465.175,82 KM")
+        XCTAssertEqual(Money.format(fening: 99_900), "999 KM")
+        XCTAssertEqual(Money.format(fening: 100_000), "1.000 KM")
     }
 
     func testCSV() {

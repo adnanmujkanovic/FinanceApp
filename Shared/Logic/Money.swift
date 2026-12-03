@@ -14,14 +14,26 @@ enum Money {
         return "\(sign)€\(a / 100).\(String(format: "%02d", a % 100))"
     }
 
-    /// "15 KM" for whole amounts, "15,50 KM" otherwise (Bosnian decimal comma).
+    /// "15 KM" for whole amounts, "15,50 KM" otherwise (Bosnian decimal comma), with a dot between thousands:
+    /// "1.195.902,13 KM".
     static func format(fening: Int) -> String {
         let sign = fening < 0 ? "-" : ""
         let a = abs(fening)
-        let whole = a / 100
+        let whole = grouped(a / 100)
         let frac = a % 100
         if frac == 0 { return "\(sign)\(whole) KM" }
         return "\(sign)\(whole),\(String(format: "%02d", frac)) KM"
+    }
+
+    /// 1195902 -> "1.195.902".
+    static func grouped(_ n: Int) -> String {
+        let digits = Array(String(n))
+        var out = ""
+        for (i, c) in digits.enumerated() {
+            if i > 0 && (digits.count - i) % 3 == 0 { out.append(".") }
+            out.append(c)
+        }
+        return out
     }
 
     /// CSV form with a dot and two decimals: "15.00".

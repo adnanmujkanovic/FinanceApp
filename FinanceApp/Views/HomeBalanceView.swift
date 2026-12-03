@@ -25,8 +25,9 @@ struct HomeBalanceView: View {
                     Text("Together we are worth").font(.subheadline).foregroundStyle(.secondary)
                     Text(Money.format(fening: b.totalWorthFening))
                         .font(.system(size: 38, weight: .bold, design: .rounded))
+                        .lineLimit(1).minimumScaleFactor(0.5)
                         .foregroundStyle(b.totalWorthFening < 0 ? Color.red : Color.primary)
-                    Text("Without property: \(Money.format(fening: b.netWorthFening)). Property is an estimate (size x price per m2).")
+                    Text("Without property: \(Money.format(fening: b.netWorthFening))\nProperty is an estimate (size x price per m²).")
                         .font(.caption).foregroundStyle(.secondary)
                 }
                 .card()
