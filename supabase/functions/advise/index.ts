@@ -59,6 +59,7 @@ Deno.serve(async (req) => {
     `- Suggest a monthly split of regular income (needs / goals and debt repayment / fun) with KM amounts that add up to the regular monthly income.\n` +
     `- Check the savings goals: are they on track for their deadline, and what monthly amount is needed.\n` +
     `- You are not a licensed financial adviser; keep suggestions practical and say these are suggestions to decide on.\n\n` +
+    `Deliver the review only by calling the report tool; do not write anything else.\n\n` +
     `Snapshot:\n${JSON.stringify(snapshot)}`;
 
   const res = await fetch("https://api.anthropic.com/v1/messages", {
@@ -66,7 +67,7 @@ Deno.serve(async (req) => {
     headers: { "x-api-key": key, "anthropic-version": "2023-06-01", "content-type": "application/json" },
     body: JSON.stringify({
       model: MODEL,
-      max_tokens: 2500,
+      max_tokens: 4000,
       tools: [{
         name: "report",
         description: "The finished money review.",
@@ -104,7 +105,7 @@ Deno.serve(async (req) => {
           required: ["summary", "items", "split"],
         },
       }],
-      tool_choice: { type: "tool", name: "report" },
+      tool_choice: { type: "auto" },
       messages: [{ role: "user", content: prompt }],
     }),
   });
