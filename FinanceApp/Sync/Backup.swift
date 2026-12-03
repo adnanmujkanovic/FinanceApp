@@ -25,6 +25,7 @@ enum Backup {
             "meal_entries": rows(MealEntry.self) { $0.dto(h) },
             "family_documents": rows(FamilyDocument.self) { $0.dto(h) },
             "shared_costs": rows(SharedCost.self) { $0.dto(h) },
+            "properties": rows(Property.self) { $0.dto(h) },
         ]
         let wrapped = payload.mapValues { $0.map(AnyEncodable.init) }
         var encoder = SyncCoding.encoder

@@ -139,3 +139,33 @@ extension SharedCost {
 
 extension SharedCost: SyncFlagged {}
 extension SharedCostDTO: Identifiable {}
+
+struct PropertyDTO: Codable {
+    var id: UUID
+    var householdId: UUID
+    var name: String
+    var areaM2: Double
+    var pricePerM2: Int
+    var currency: String
+    var status: String
+    var deleted: Bool
+    var updatedAt: Date
+}
+
+extension Property {
+    func dto(_ household: UUID) -> PropertyDTO {
+        PropertyDTO(id: id, householdId: household, name: name, areaM2: areaM2, pricePerM2: pricePerM2,
+                    currency: currency, status: status, deleted: deleted, updatedAt: updatedAt)
+    }
+    func apply(_ d: PropertyDTO) {
+        name = d.name; areaM2 = d.areaM2; pricePerM2 = d.pricePerM2; currency = d.currency
+        status = d.status; deleted = d.deleted; updatedAt = d.updatedAt; needsSync = false
+    }
+    convenience init(_ d: PropertyDTO) {
+        self.init(id: d.id, name: d.name, areaM2: d.areaM2, pricePerM2: d.pricePerM2, currency: d.currency, status: d.status)
+        apply(d)
+    }
+}
+
+extension Property: SyncFlagged {}
+extension PropertyDTO: Identifiable {}

@@ -10,10 +10,11 @@ struct HomeBalanceView: View {
     @Query(filter: #Predicate<Loan> { $0.active }) private var loans: [Loan]
     @Query(filter: #Predicate<IncomeSource> { $0.active }) private var sources: [IncomeSource]
     @Query(filter: #Predicate<Pot> { !$0.archived }) private var pots: [Pot]
+    @Query(filter: #Predicate<Property> { !$0.deleted }, sort: \Property.name) private var properties: [Property]
 
     private var balance: HomeBalance {
         HomeBalance.make(accounts: accounts, expenses: expenses, incomes: incomes, loans: loans,
-                         sources: sources, pots: pots, investmentsEurCents: investments.totalValueEurCents)
+                         sources: sources, pots: pots, investmentsEurCents: investments.totalValueEurCents, properties: properties)
     }
 
     var body: some View {
@@ -22,10 +23,10 @@ struct HomeBalanceView: View {
             Section {
                 VStack(alignment: .leading, spacing: 6) {
                     Text("Together we are worth").font(.subheadline).foregroundStyle(.secondary)
-                    Text(Money.format(fening: b.netWorthFening))
+                    Text(Money.format(fening: b.totalWorthFening))
                         .font(.system(size: 38, weight: .bold, design: .rounded))
-                        .foregroundStyle(b.netWorthFening < 0 ? Color.red : Color.primary)
-                    Text("Money and investments, minus cards and loans. The home itself is not counted.")
+                        .foregroundStyle(b.totalWorthFening < 0 ? Color.red : Color.primary)
+                    Text("Without property: \(Money.format(fening: b.netWorthFening)). Property is an estimate (size x price per m2).")
                         .font(.caption).foregroundStyle(.secondary)
                 }
                 .card()
@@ -64,6 +65,12 @@ struct HomeBalanceView: View {
                 }
             }
             Section {
+                ForEach(b.properties) { LabeledContent($0.name, value: Money.format(fening: $0.fening)) }
+                LabeledContent("Property total", value: Money.format(fening: b.propertyFening)).bold()
+                NavigationLink("Edit properties") { PropertiesView() }
+            } header: { Text("Property (estimated)") }
+
+            Section {
                 LabeledContent("Investments", value: Money.format(fening: b.investmentsFening))
                 if b.earmarkedFening > 0 {
                     LabeledContent("Of the above, set aside in goals", value: Money.format(fening: b.earmarkedFening))
@@ -87,10 +94,11 @@ struct HomeBalanceCard: View {
     @Query(filter: #Predicate<Loan> { $0.active }) private var loans: [Loan]
     @Query(filter: #Predicate<IncomeSource> { $0.active }) private var sources: [IncomeSource]
     @Query(filter: #Predicate<Pot> { !$0.archived }) private var pots: [Pot]
+    @Query(filter: #Predicate<Property> { !$0.deleted }, sort: \Property.name) private var properties: [Property]
 
     var body: some View {
         let b = HomeBalance.make(accounts: accounts, expenses: expenses, incomes: incomes, loans: loans,
-                                 sources: sources, pots: pots, investmentsEurCents: investments.totalValueEurCents)
+                                 sources: sources, pots: pots, investmentsEurCents: investments.totalValueEurCents, properties: properties)
         NavigationLink { HomeBalanceView() } label: {
             VStack(alignment: .leading, spacing: 10) {
                 Label("Home balance", systemImage: "house.and.flag.fill").font(.headline)

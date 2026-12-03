@@ -167,6 +167,7 @@ struct BudgetView: View {
             NavigationLink { HomeBalanceView() } label: { Label("Home balance: what we have now", systemImage: "house.and.flag.fill") }
             NavigationLink { RepayVsInvestView() } label: { Label("Repay a loan or invest?", systemImage: "scale.3d") }
             NavigationLink { SharedCostsView() } label: { Label("Shared costs: who owes whom", systemImage: "arrow.left.arrow.right") }
+            NavigationLink { PropertiesView() } label: { Label("Properties and their value", systemImage: "building.2") }
             ForEach(pots) { p in
                 VStack(alignment: .leading, spacing: 6) {
                     HStack {

@@ -140,3 +140,35 @@ final class SharedCost {
         self.needsSync = true
     }
 }
+
+/// A home or apartment the household owns. Size times price per m2 gives an estimated value.
+@Model
+final class Property {
+    @Attribute(.unique) var id: UUID
+    var name: String
+    var areaM2: Double
+    var pricePerM2: Int         // whole units of `currency`
+    var currency: String        // "BAM" or "EUR"
+    var status: String          // "home", "rented" or "empty"
+    var deleted: Bool
+    var updatedAt: Date
+    var needsSync: Bool
+
+    init(id: UUID = UUID(), name: String, areaM2: Double, pricePerM2: Int, currency: String = "BAM", status: String = "home") {
+        self.id = id
+        self.name = name
+        self.areaM2 = areaM2
+        self.pricePerM2 = pricePerM2
+        self.currency = currency
+        self.status = status
+        self.deleted = false
+        self.updatedAt = .now
+        self.needsSync = true
+    }
+
+    /// Estimated value in fening (BAM x 100). Euro prices are converted at the fixed peg.
+    var valueFening: Int {
+        let units = areaM2 * Double(pricePerM2)
+        return currency == "EUR" ? Int((units * 100 * Money.bamPerEuro).rounded()) : Int((units * 100).rounded())
+    }
+}

@@ -651,3 +651,21 @@ final class HomeBalanceTests: XCTestCase {
         XCTAssertEqual(b.netWorthFening, 500_000 + 195_583 - 100_000 - 4_000_000)
     }
 }
+
+final class PropertyValueTests: XCTestCase {
+    func testValueUsesSizeAndPriceAndConvertsEuro() {
+        let home = Property(name: "Home", areaM2: 106, pricePerM2: 5700)
+        XCTAssertEqual(home.valueFening, 60_420_000)
+        let athens = Property(name: "Athens", areaM2: 30, pricePerM2: 3000, currency: "EUR", status: "empty")
+        XCTAssertEqual(athens.valueFening, Int((9_000_000 * Money.bamPerEuro).rounded()))
+    }
+
+    func testTotalWorthAddsProperty() {
+        let loan = Loan(name: "Mortgage", originalFening: 5_000_000, balanceFening: 4_000_000)
+        let home = Property(name: "Home", areaM2: 100, pricePerM2: 1000)
+        let b = HomeBalance.make(accounts: [], expenses: [], incomes: [], loans: [loan], sources: [], pots: [],
+                                 investmentsEurCents: 0, properties: [home])
+        XCTAssertEqual(b.propertyFening, 10_000_000)
+        XCTAssertEqual(b.totalWorthFening, 6_000_000)
+    }
+}
