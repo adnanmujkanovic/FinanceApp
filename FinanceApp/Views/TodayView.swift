@@ -24,7 +24,7 @@ struct TodayView: View {
     private var calendar: Calendar { .current }
 
     private var todays: [Expense] {
-        let list = expenses.filter { calendar.isDateInToday($0.occurredAt) }
+        let list = expenses.filter { calendar.isDateInToday($0.occurredAt) && !$0.isTransfer }
         // "Check" entries first, then newest.
         return list.sorted { a, b in
             if a.needsCheck != b.needsCheck { return a.needsCheck }
@@ -47,7 +47,7 @@ struct TodayView: View {
     /// Unpaid bills due in the next 7 days.
     private var dueBills: [PlannedPayment] {
         bills.filter {
-            PlannedMath.isDueSoon(day: $0.dayOfMonth, within: 7, now: .now)
+            PlannedMath.isDueSoon($0, within: 7, now: .now)
                 && !PlannedMath.isPaid($0, expenses: expenses, now: .now)
         }
     }
@@ -156,13 +156,15 @@ struct TodayView: View {
 
                 BillInboxSection()
 
+                PaydaySection()
+
                 if !dueBills.isEmpty {
                     Section("Bills due soon") {
                         ForEach(dueBills) { b in
                             HStack {
                                 VStack(alignment: .leading) {
                                     Text(b.name)
-                                    Text("Day \(b.dayOfMonth) · \(Money.format(fening: b.amountFening))")
+                                    Text("\(PlannedMath.cadence(b)) · \(Money.format(fening: b.amountFening))")
                                         .font(.caption).foregroundStyle(.secondary)
                                 }
                                 Spacer()

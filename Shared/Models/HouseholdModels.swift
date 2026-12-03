@@ -150,6 +150,8 @@ final class Property {
     var pricePerM2: Int         // whole units of `currency`
     var currency: String        // "BAM" or "EUR"
     var status: String          // "home", "rented" or "empty"
+    var monthlyRentFening: Int = 0
+    var yearlyCostsFening: Int = 0     // tax, insurance, repairs you pay yourself
     var deleted: Bool
     var updatedAt: Date
     var needsSync: Bool
@@ -170,5 +172,41 @@ final class Property {
     var valueFening: Int {
         let units = areaM2 * Double(pricePerM2)
         return currency == "EUR" ? Int((units * 100 * Money.bamPerEuro).rounded()) : Int((units * 100).rounded())
+    }
+
+    /// Rent per year minus the yearly costs, in fening (KM).
+    var netIncomeYearFening: Int { monthlyRentFening * 12 - yearlyCostsFening }
+    /// Yearly rent as a share of the value, in percent. Nil when there is no rent or no value.
+    var grossYieldPercent: Double? {
+        guard monthlyRentFening > 0, valueFening > 0 else { return nil }
+        return Double(monthlyRentFening * 12) / Double(valueFening) * 100
+    }
+    var netYieldPercent: Double? {
+        guard monthlyRentFening > 0, valueFening > 0 else { return nil }
+        return Double(netIncomeYearFening) / Double(valueFening) * 100
+    }
+}
+
+/// Money the household expects but does not have yet: a profit share, a bonus, a tax refund.
+@Model
+final class Expectation {
+    @Attribute(.unique) var id: UUID
+    var title: String
+    var amountFening: Int
+    var expectedAt: Date?
+    var received: Bool
+    var deleted: Bool
+    var updatedAt: Date
+    var needsSync: Bool
+
+    init(id: UUID = UUID(), title: String, amountFening: Int, expectedAt: Date? = nil) {
+        self.id = id
+        self.title = title
+        self.amountFening = amountFening
+        self.expectedAt = expectedAt
+        self.received = false
+        self.deleted = false
+        self.updatedAt = .now
+        self.needsSync = true
     }
 }

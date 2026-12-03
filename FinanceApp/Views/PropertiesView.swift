@@ -27,6 +27,10 @@ struct PropertiesView: View {
                                 Text(p.name).foregroundStyle(.primary)
                                 Text(Self.detail(p))
                                     .font(.caption).foregroundStyle(.secondary)
+                                if let g = p.grossYieldPercent, let n = p.netYieldPercent {
+                                    Text("Rent \(Money.format(fening: p.monthlyRentFening))/month · yield \(g.formatted(.number.precision(.fractionLength(1))))% gross, \(n.formatted(.number.precision(.fractionLength(1))))% net")
+                                        .font(.caption).foregroundStyle(.green)
+                                }
                             }
                             Spacer()
                             Text(Money.format(fening: p.valueFening)).monospacedDigit().foregroundStyle(.primary)
@@ -41,6 +45,17 @@ struct PropertiesView: View {
                 if properties.isEmpty { Text("No property yet.").foregroundStyle(.secondary) }
             } footer: {
                 Text("Estimates only. Update the price per m² now and then; it feeds the Home balance.")
+            }
+
+            let rented = properties.filter { $0.monthlyRentFening > 0 }
+            if !rented.isEmpty {
+                Section("Rental income") {
+                    LabeledContent("Rent per month", value: Money.format(fening: rented.reduce(0) { $0 + $1.monthlyRentFening }))
+                    LabeledContent("Yearly costs", value: "-" + Money.format(fening: rented.reduce(0) { $0 + $1.yearlyCostsFening }))
+                    LabeledContent("Kept per year") {
+                        Text(Money.format(fening: rented.reduce(0) { $0 + $1.netIncomeYearFening })).bold().foregroundStyle(.green)
+                    }
+                }
             }
         }
         .navigationTitle("Properties")
@@ -60,6 +75,8 @@ struct PropertyEditor: View {
     @State private var price = ""
     @State private var currency = "BAM"
     @State private var status = "home"
+    @State private var rent = 0
+    @State private var yearlyCosts = 0
 
     private var valid: Bool {
         !name.trimmingCharacters(in: .whitespaces).isEmpty && Double(area.replacingOccurrences(of: ",", with: ".")) != nil
@@ -82,6 +99,12 @@ struct PropertyEditor: View {
                     Text("Rented out").tag("rented")
                     Text("Empty").tag("empty")
                 }
+                Section {
+                    LabeledContent("Rent per month") { MoneyField(title: "0 KM", fening: $rent) }
+                    LabeledContent("Costs per year") { MoneyField(title: "0 KM", fening: $yearlyCosts) }
+                } header: { Text("Rent (in KM)") } footer: {
+                    Text("Costs you pay yourself: property tax, insurance, repairs. If the tenant pays the bills, leave them out.")
+                }
             }
             .navigationTitle(property == nil ? "New property" : "Edit property")
             .navigationBarTitleDisplayMode(.inline)
@@ -93,6 +116,7 @@ struct PropertyEditor: View {
                 guard let p = property else { return }
                 name = p.name; area = String(p.areaM2.formatted()); price = String(p.pricePerM2)
                 currency = p.currency; status = p.status
+                rent = p.monthlyRentFening; yearlyCosts = p.yearlyCostsFening
             }
         }
     }
@@ -103,9 +127,12 @@ struct PropertyEditor: View {
         let n = name.trimmingCharacters(in: .whitespaces)
         if let p = property {
             p.name = n; p.areaM2 = a; p.pricePerM2 = pr; p.currency = currency; p.status = status
+            p.monthlyRentFening = rent; p.yearlyCostsFening = yearlyCosts
             p.updatedAt = .now; p.needsSync = true
         } else {
-            context.insert(Property(name: n, areaM2: a, pricePerM2: pr, currency: currency, status: status))
+            let created = Property(name: n, areaM2: a, pricePerM2: pr, currency: currency, status: status)
+            created.monthlyRentFening = rent; created.yearlyCostsFening = yearlyCosts
+            context.insert(created)
         }
         try? context.save()
         dismiss()

@@ -59,16 +59,24 @@ enum Notifications {
         let payments = (try? context.fetch(FetchDescriptor<PlannedPayment>(predicate: #Predicate { $0.active }))) ?? []
         for p in payments {
             let day = min(28, max(1, p.dayOfMonth - p.remindDaysBefore))
-            var comps = DateComponents()
-            comps.day = day
-            comps.hour = 9
+            // Monthly bills repeat every month; others get one repeating reminder in each month they fall in.
+            let months: [Int?] = p.everyMonths <= 1
+                ? [nil]
+                : (0..<(12 / p.everyMonths)).map { ((p.anchorMonth - 1 + $0 * p.everyMonths) % 12) + 1 }
+            for month in months {
+                var comps = DateComponents()
+                comps.day = day
+                comps.hour = 9
+                comps.month = month
 
-            let content = UNMutableNotificationContent()
-            content.title = p.remindDaysBefore == 0 ? "\(p.name) is due today" : "\(p.name) is due soon"
-            content.body = "\(Money.format(fening: p.amountFening)) on day \(p.dayOfMonth) of the month."
-            content.sound = .default
-            let trigger = UNCalendarNotificationTrigger(dateMatching: comps, repeats: true)
-            try? await center.add(UNNotificationRequest(identifier: "bill.\(p.id.uuidString)", content: content, trigger: trigger))
+                let content = UNMutableNotificationContent()
+                content.title = p.remindDaysBefore == 0 ? "\(p.name) is due today" : "\(p.name) is due soon"
+                content.body = "\(Money.format(fening: p.amountFening)) · \(PlannedMath.cadence(p))."
+                content.sound = .default
+                let trigger = UNCalendarNotificationTrigger(dateMatching: comps, repeats: true)
+                let id = "bill.\(p.id.uuidString)" + (month.map { ".\($0)" } ?? "")
+                try? await center.add(UNNotificationRequest(identifier: id, content: content, trigger: trigger))
+            }
         }
     }
 

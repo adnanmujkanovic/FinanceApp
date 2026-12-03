@@ -670,3 +670,28 @@ final class PropertyValueTests: XCTestCase {
         XCTAssertEqual(b.totalWorthFening, 6_000_000)
     }
 }
+
+final class YearlyBillTests: XCTestCase {
+    func testYearlyBillOnlyOccursInItsMonth() {
+        let p = PlannedPayment(name: "Alarm", amountFening: 120_000, dayOfMonth: 10)
+        p.everyMonths = 12; p.anchorMonth = 9
+        XCTAssertTrue(PlannedMath.occurs(p, inMonthOf: date(2026, 9, 1)))
+        XCTAssertFalse(PlannedMath.occurs(p, inMonthOf: date(2026, 10, 1)))
+        XCTAssertEqual(PlannedMath.monthlyEquivalent(p), 10_000)
+    }
+
+    func testNextDueSkipsMonthsTheBillDoesNotFallIn() {
+        let p = PlannedPayment(name: "Alarm", amountFening: 120_000, dayOfMonth: 10)
+        p.everyMonths = 12; p.anchorMonth = 9
+        let next = PlannedMath.nextDue(p, from: date(2026, 12, 3))
+        XCTAssertEqual(Calendar.current.component(.month, from: next), 9)
+        XCTAssertEqual(Calendar.current.component(.year, from: next), 2027)
+    }
+
+    func testTransferExpensesAreNotSpending() {
+        let atm = Expense(occurredAt: date(2026, 12, 1), item: "ATM", amountFening: 10_000, labels: ["transfer"])
+        let shop = Expense(occurredAt: date(2026, 12, 1), item: "Bread", amountFening: 300)
+        let spent = MonthStats.entries([atm, shop], in: date(2026, 12, 1)).reduce(0) { $0 + $1.amountFening }
+        XCTAssertEqual(spent, 300)
+    }
+}

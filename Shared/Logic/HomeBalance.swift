@@ -22,6 +22,8 @@ struct HomeBalance: Equatable {
     var monthlyIncomeFening: Int = 0
     /// Set aside in savings goals (already inside the accounts above, shown for information).
     var earmarkedFening: Int = 0
+    /// What the cards in use cost per month in interest, from each card's yearly rate (0 where no rate is set).
+    var monthlyInterestFening: Int = 0
 
     var onHandFening: Int { onHand.reduce(0) { $0 + $1.fening } }
     var cardDebtFening: Int { cardDebt.reduce(0) { $0 + $1.fening } }
@@ -48,6 +50,7 @@ struct HomeBalance: Equatable {
                 if bal > 0 { b.onHand.append(Line(name: a.name, fening: bal)) }
             } else {
                 b.cardDebt.append(Line(name: a.name, fening: -bal))
+                b.monthlyInterestFening += Int((Double(-bal) * a.aprPercent / 100 / 12).rounded())
             }
         }
         b.loans = loans.filter(\.active).map { Line(name: $0.name, fening: $0.balanceFening) }

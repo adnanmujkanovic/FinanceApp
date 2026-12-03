@@ -29,6 +29,10 @@ struct AccountsSettings: View {
                         LabeledContent(a.type == .credit ? "Credit limit" : "Overdraft limit") {
                             MoneyField(title: "0 KM", fening: bind(a, \.overdraftLimitFening))
                         }
+                        LabeledContent("Interest per year (%)") {
+                            TextField("0", value: bind(a, \.aprPercent), format: .number)
+                                .keyboardType(.decimalPad).multilineTextAlignment(.trailing).frame(width: 80)
+                        }
                     }
                 }
             }

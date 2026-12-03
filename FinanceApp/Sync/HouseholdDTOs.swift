@@ -148,6 +148,8 @@ struct PropertyDTO: Codable {
     var pricePerM2: Int
     var currency: String
     var status: String
+    var monthlyRentFening: Int
+    var yearlyCostsFening: Int
     var deleted: Bool
     var updatedAt: Date
 }
@@ -155,11 +157,13 @@ struct PropertyDTO: Codable {
 extension Property {
     func dto(_ household: UUID) -> PropertyDTO {
         PropertyDTO(id: id, householdId: household, name: name, areaM2: areaM2, pricePerM2: pricePerM2,
-                    currency: currency, status: status, deleted: deleted, updatedAt: updatedAt)
+                    currency: currency, status: status, monthlyRentFening: monthlyRentFening,
+                    yearlyCostsFening: yearlyCostsFening, deleted: deleted, updatedAt: updatedAt)
     }
     func apply(_ d: PropertyDTO) {
         name = d.name; areaM2 = d.areaM2; pricePerM2 = d.pricePerM2; currency = d.currency
-        status = d.status; deleted = d.deleted; updatedAt = d.updatedAt; needsSync = false
+        status = d.status; monthlyRentFening = d.monthlyRentFening; yearlyCostsFening = d.yearlyCostsFening
+        deleted = d.deleted; updatedAt = d.updatedAt; needsSync = false
     }
     convenience init(_ d: PropertyDTO) {
         self.init(id: d.id, name: d.name, areaM2: d.areaM2, pricePerM2: d.pricePerM2, currency: d.currency, status: d.status)
@@ -169,3 +173,45 @@ extension Property {
 
 extension Property: SyncFlagged {}
 extension PropertyDTO: Identifiable {}
+
+struct ExpectationDTO: Codable {
+    var id: UUID
+    var householdId: UUID
+    var title: String
+    var amountFening: Int
+    var expectedAt: Date?
+    var received: Bool
+    var deleted: Bool
+    var updatedAt: Date
+
+    enum CodingKeys: String, CodingKey {
+        case id, householdId, title, amountFening, expectedAt, received, deleted, updatedAt
+    }
+
+    // An empty date must reach the server as null, so the optional is encoded explicitly.
+    func encode(to encoder: Encoder) throws {
+        var c = encoder.container(keyedBy: CodingKeys.self)
+        try c.encode(id, forKey: .id); try c.encode(householdId, forKey: .householdId)
+        try c.encode(title, forKey: .title); try c.encode(amountFening, forKey: .amountFening)
+        try c.encode(expectedAt, forKey: .expectedAt); try c.encode(received, forKey: .received)
+        try c.encode(deleted, forKey: .deleted); try c.encode(updatedAt, forKey: .updatedAt)
+    }
+}
+
+extension Expectation {
+    func dto(_ household: UUID) -> ExpectationDTO {
+        ExpectationDTO(id: id, householdId: household, title: title, amountFening: amountFening, expectedAt: expectedAt,
+                       received: received, deleted: deleted, updatedAt: updatedAt)
+    }
+    func apply(_ d: ExpectationDTO) {
+        title = d.title; amountFening = d.amountFening; expectedAt = d.expectedAt; received = d.received
+        deleted = d.deleted; updatedAt = d.updatedAt; needsSync = false
+    }
+    convenience init(_ d: ExpectationDTO) {
+        self.init(id: d.id, title: d.title, amountFening: d.amountFening, expectedAt: d.expectedAt)
+        apply(d)
+    }
+}
+
+extension Expectation: SyncFlagged {}
+extension ExpectationDTO: Identifiable {}

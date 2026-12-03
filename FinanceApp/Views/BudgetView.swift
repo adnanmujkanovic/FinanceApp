@@ -37,6 +37,8 @@ struct BudgetView: View {
     @Query(filter: #Predicate<Income> { !$0.deleted }, sort: \Income.receivedAt, order: .reverse)
     private var incomes: [Income]
     @Query(sort: \Member.name) private var members: [Member]
+    @Query(filter: #Predicate<Loan> { $0.active }) private var loans: [Loan]
+    @Query(filter: #Predicate<IncomeSource> { $0.active }) private var sources: [IncomeSource]
 
     @State private var editingPot: Pot?
     @State private var fundingPot: Pot?
@@ -64,6 +66,8 @@ struct BudgetView: View {
                 incomeSection
                 IncomeSourcesSection()
                 LoansSection()
+
+                fixedCostsSection
 
                 Section {
                     LabeledContent("Monthly budget", value: Money.format(fening: total))
@@ -113,6 +117,31 @@ struct BudgetView: View {
             .onDisappear { try? context.save(); ExpenseStore.reloadWidgets() }
         }
         .floatingAddButton()
+    }
+
+    // MARK: Fixed costs
+
+    /// Regular income, minus the bills and loan payments that happen no matter what, is what is left to spend.
+    private var fixedCostsSection: some View {
+        let income = sources.reduce(0) { $0 + $1.amountFening }
+        let billsPerMonth = bills.filter(\.active).reduce(0) { $0 + PlannedMath.monthlyEquivalent($1) }
+        let loanPayments = loans.filter { !$0.paidFromSalary }.reduce(0) { $0 + $1.monthlyPaymentFening }
+        let available = income - billsPerMonth - loanPayments
+        let gap = available - total
+        return Section {
+            LabeledContent("Regular income", value: Money.format(fening: income))
+            LabeledContent("Planned payments (yearly ones divided by 12)", value: "-" + Money.format(fening: billsPerMonth))
+            if loanPayments > 0 { LabeledContent("Loan payments", value: "-" + Money.format(fening: loanPayments)) }
+            LabeledContent("Left for spending") {
+                Text(Money.format(fening: available)).bold().foregroundStyle(available < 0 ? .red : .primary)
+            }
+            LabeledContent("Category budgets add up to", value: Money.format(fening: total))
+            LabeledContent(gap >= 0 ? "Room to spare" : "Budgets are more than you have") {
+                Text(Money.format(fening: abs(gap))).bold().foregroundStyle(gap >= 0 ? .green : .red)
+            }
+        } header: { Text("Fixed costs and what is left") } footer: {
+            Text("Loans taken from salary by the employer are already out of the income, so they are not subtracted again.")
+        }
     }
 
     // MARK: Income
@@ -167,6 +196,7 @@ struct BudgetView: View {
             NavigationLink { HomeBalanceView() } label: { Label("Home balance: what we have now", systemImage: "house.and.flag.fill") }
             NavigationLink { RepayVsInvestView() } label: { Label("Repay a loan or invest?", systemImage: "scale.3d") }
             NavigationLink { SharedCostsView() } label: { Label("Shared costs: who owes whom", systemImage: "arrow.left.arrow.right") }
+            NavigationLink { ProfitPlanView() } label: { Label("Expected money (profit share)", systemImage: "banknote") }
             NavigationLink { PropertiesView() } label: { Label("Properties and their value", systemImage: "building.2") }
             ForEach(pots) { p in
                 VStack(alignment: .leading, spacing: 6) {
@@ -204,7 +234,7 @@ struct BudgetView: View {
                 HStack {
                     VStack(alignment: .leading) {
                         Text(b.name).strikethrough(!b.active)
-                        Text("Day \(b.dayOfMonth) · \(Money.format(fening: b.amountFening))")
+                        Text("\(PlannedMath.cadence(b)) · \(Money.format(fening: b.amountFening))")
                             .font(.caption).foregroundStyle(.secondary)
                     }
                     Spacer()
@@ -379,12 +409,25 @@ struct BillEditor: View {
     @State private var remind = 1
     @State private var categoryID: UUID?
     @State private var accountID: UUID?
+    @State private var everyMonths = 1
+    @State private var anchorMonth = 1
 
     var body: some View {
         NavigationStack {
             Form {
                 TextField("Name (e.g. Rent)", text: $name)
                 LabeledContent("Amount") { MoneyField(title: "0 KM", fening: $amount) }
+                Picker("Repeats", selection: $everyMonths) {
+                    Text("Every month").tag(1)
+                    Text("Every 3 months").tag(3)
+                    Text("Every 6 months").tag(6)
+                    Text("Once a year").tag(12)
+                }
+                if everyMonths > 1 {
+                    Picker(everyMonths == 12 ? "In" : "First in", selection: $anchorMonth) {
+                        ForEach(1...12, id: \.self) { Text(Calendar.current.monthSymbols[$0 - 1]).tag($0) }
+                    }
+                }
                 Stepper("Due on day \(day)", value: $day, in: 1...31)
                 Stepper(remind == 0 ? "Remind on the day" : "Remind \(remind) day\(remind == 1 ? "" : "s") before", value: $remind, in: 0...14)
                 Picker("Category", selection: $categoryID) {
@@ -407,6 +450,7 @@ struct BillEditor: View {
             .onAppear {
                 if let b = bill {
                     name = b.name; amount = b.amountFening; day = b.dayOfMonth; remind = b.remindDaysBefore
+                    everyMonths = b.everyMonths; anchorMonth = b.anchorMonth
                     categoryID = b.categoryID; accountID = b.accountID
                 }
             }
@@ -417,11 +461,14 @@ struct BillEditor: View {
         let n = name.trimmingCharacters(in: .whitespaces)
         if let b = bill {
             b.name = n; b.amountFening = amount; b.dayOfMonth = day; b.remindDaysBefore = remind
+            b.everyMonths = everyMonths; b.anchorMonth = anchorMonth
             b.categoryID = categoryID; b.accountID = accountID; b.active = true
             b.updatedAt = .now; b.needsSync = true
         } else {
-            context.insert(PlannedPayment(name: n, amountFening: amount, categoryID: categoryID,
-                                          accountID: accountID, dayOfMonth: day, remindDaysBefore: remind))
+            let bill = PlannedPayment(name: n, amountFening: amount, categoryID: categoryID,
+                                      accountID: accountID, dayOfMonth: day, remindDaysBefore: remind)
+            bill.everyMonths = everyMonths; bill.anchorMonth = anchorMonth
+            context.insert(bill)
         }
         try? context.save()
         Task { await Notifications.rescheduleBillReminders(in: context) }

@@ -39,7 +39,7 @@ struct WidgetSnapshot: Equatable {
         let categories = (try? context.fetch(FetchDescriptor<ExpenseCategory>(predicate: #Predicate { !$0.archived }))) ?? []
 
         let budget = categories.reduce(0) { $0 + $1.monthlyBudgetFening }
-        let month = expenses.filter { calendar.isDate($0.occurredAt, equalTo: now, toGranularity: .month) }
+        let month = expenses.filter { !$0.isTransfer && calendar.isDate($0.occurredAt, equalTo: now, toGranularity: .month) }
         let today = month.filter { calendar.isDate($0.occurredAt, inSameDayAs: now) }
         let spentMonth = month.reduce(0) { $0 + $1.amountFening }
         let spentToday = today.reduce(0) { $0 + $1.amountFening }

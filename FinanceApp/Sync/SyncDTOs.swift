@@ -74,6 +74,7 @@ struct AccountDTO: Codable {
     var openingBalanceFening: Int
     var sortOrder: Int
     var updatedAt: Date
+    var aprPercent: Double
 }
 
 /// user_id is deliberately not part of the DTO: it is set only by the bootstrap RPCs.
@@ -130,9 +131,11 @@ struct PlannedPaymentDTO: Codable {
     var remindDaysBefore: Int
     var active: Bool
     var updatedAt: Date
+    var everyMonths: Int
+    var anchorMonth: Int
 
     enum CodingKeys: String, CodingKey {
-        case id, householdId, name, amountFening, categoryId, accountId, dayOfMonth, remindDaysBefore, active, updatedAt
+        case id, householdId, name, amountFening, categoryId, accountId, dayOfMonth, remindDaysBefore, active, updatedAt, everyMonths, anchorMonth
     }
 
     func encode(to encoder: Encoder) throws {
@@ -142,6 +145,7 @@ struct PlannedPaymentDTO: Codable {
         try c.encode(categoryId, forKey: .categoryId); try c.encode(accountId, forKey: .accountId)
         try c.encode(dayOfMonth, forKey: .dayOfMonth); try c.encode(remindDaysBefore, forKey: .remindDaysBefore)
         try c.encode(active, forKey: .active); try c.encode(updatedAt, forKey: .updatedAt)
+        try c.encode(everyMonths, forKey: .everyMonths); try c.encode(anchorMonth, forKey: .anchorMonth)
     }
 }
 
@@ -205,14 +209,14 @@ extension Account {
         AccountDTO(
             id: id, householdId: household, name: name, type: type.rawValue,
             overdraftLimitFening: overdraftLimitFening, openingBalanceFening: openingBalanceFening,
-            sortOrder: sortOrder, updatedAt: updatedAt
+            sortOrder: sortOrder, updatedAt: updatedAt, aprPercent: aprPercent
         )
     }
 
     func apply(_ d: AccountDTO) {
         name = d.name; type = AccountType(rawValue: d.type) ?? .current
         overdraftLimitFening = d.overdraftLimitFening; openingBalanceFening = d.openingBalanceFening
-        sortOrder = d.sortOrder; updatedAt = d.updatedAt; needsSync = false
+        sortOrder = d.sortOrder; updatedAt = d.updatedAt; aprPercent = d.aprPercent; needsSync = false
     }
 
     convenience init(_ d: AccountDTO) {
@@ -260,13 +264,15 @@ extension PlannedPayment {
         PlannedPaymentDTO(
             id: id, householdId: household, name: name, amountFening: amountFening,
             categoryId: categoryID, accountId: accountID, dayOfMonth: dayOfMonth,
-            remindDaysBefore: remindDaysBefore, active: active, updatedAt: updatedAt
+            remindDaysBefore: remindDaysBefore, active: active, updatedAt: updatedAt,
+            everyMonths: everyMonths, anchorMonth: anchorMonth
         )
     }
 
     func apply(_ d: PlannedPaymentDTO) {
         name = d.name; amountFening = d.amountFening; categoryID = d.categoryId; accountID = d.accountId
         dayOfMonth = d.dayOfMonth; remindDaysBefore = d.remindDaysBefore; active = d.active
+        everyMonths = d.everyMonths; anchorMonth = d.anchorMonth
         updatedAt = d.updatedAt; needsSync = false
     }
 

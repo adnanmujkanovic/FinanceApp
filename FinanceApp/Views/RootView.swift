@@ -135,6 +135,7 @@ struct RootView: View {
                     AppGroup.defaults.set(false, forKey: "pendingQuickAdd")
                     quickAdd = QuickAddPrefill(item: "")
                 }
+                if !homeMode { CashTransfer.sync(in: context) }
                 sync.requestSync()
                 Task { await PushRegistration.sync(auth: auth) }
                 if !homeMode { Notifications.evaluateNudges(in: context) }

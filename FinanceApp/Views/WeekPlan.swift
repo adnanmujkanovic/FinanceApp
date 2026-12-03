@@ -84,7 +84,7 @@ struct WeekPlan {
             for offset in 0..<days {
                 guard let day = calendar.date(byAdding: .day, value: offset, to: begin) else { continue }
                 let monthDays = calendar.range(of: .day, in: .month, for: day)?.count ?? 28
-                if min(p.dayOfMonth, monthDays) == calendar.component(.day, from: day) {
+                if min(p.dayOfMonth, monthDays) == calendar.component(.day, from: day), PlannedMath.occurs(p, inMonthOf: day, calendar: calendar) {
                     out.append(Entry(day: day, text: "\(p.name) · \(Money.format(fening: p.amountFening))", symbol: "banknote", kind: .bill))
                     billsTotal += p.amountFening
                 }

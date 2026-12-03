@@ -1,8 +1,13 @@
 import Foundation
 
+extension Expense {
+    /// Cash withdrawals and card payments are money moving between your own pockets, not spending.
+    var isTransfer: Bool { labels.contains { $0.lowercased() == "transfer" } }
+}
+
 enum MonthStats {
     static func entries(_ expenses: [Expense], in month: Date, calendar: Calendar = .current) -> [Expense] {
-        expenses.filter { !$0.deleted && calendar.isDate($0.occurredAt, equalTo: month, toGranularity: .month) }
+        expenses.filter { !$0.deleted && !$0.isTransfer && calendar.isDate($0.occurredAt, equalTo: month, toGranularity: .month) }
     }
 
     /// Spent per category id (nil key = uncategorized) for one month.
@@ -32,7 +37,7 @@ enum MonthStats {
     }
 
     static func incomes(_ list: [Income], in month: Date, calendar: Calendar = .current) -> [Income] {
-        list.filter { !$0.deleted && calendar.isDate($0.receivedAt, equalTo: month, toGranularity: .month) }
+        list.filter { !$0.deleted && $0.note != "transfer" && calendar.isDate($0.receivedAt, equalTo: month, toGranularity: .month) }
     }
 
     static func incomeTotal(_ list: [Income], in month: Date, calendar: Calendar = .current) -> Int {
@@ -135,6 +140,45 @@ enum PlannedMath {
         let gap = calendar.dateComponents([.day], from: calendar.startOfDay(for: now), to: due).day ?? 0
         return gap <= days
     }
+
+    /// Does this bill fall in the month of `date`? Monthly bills always do; yearly ones only in their month.
+    static func occurs(_ p: PlannedPayment, inMonthOf date: Date, calendar: Calendar = .current) -> Bool {
+        guard p.everyMonths > 1 else { return true }
+        let m = calendar.component(.month, from: date)
+        let gap = ((m - p.anchorMonth) % p.everyMonths + p.everyMonths) % p.everyMonths
+        return gap == 0
+    }
+
+    /// The next due date today or later, skipping months the bill does not fall in.
+    static func nextDue(_ p: PlannedPayment, from now: Date, calendar: Calendar = .current) -> Date {
+        let today = calendar.startOfDay(for: now)
+        for offset in 0...13 {
+            guard let month = calendar.date(byAdding: .month, value: offset, to: now), occurs(p, inMonthOf: month, calendar: calendar) else { continue }
+            let due = dueDate(day: p.dayOfMonth, inMonthOf: month, calendar: calendar)
+            if due >= today { return due }
+        }
+        return nextDue(day: p.dayOfMonth, from: now, calendar: calendar)
+    }
+
+    static func isDueSoon(_ p: PlannedPayment, within days: Int, now: Date, calendar: Calendar = .current) -> Bool {
+        let due = nextDue(p, from: now, calendar: calendar)
+        let gap = calendar.dateComponents([.day], from: calendar.startOfDay(for: now), to: due).day ?? 0
+        return gap <= days
+    }
+
+    /// "Day 15", "Day 15 · every 3 months" or "Day 15 · every September".
+    static func cadence(_ p: PlannedPayment) -> String {
+        switch p.everyMonths {
+        case 1: return "Day \(p.dayOfMonth)"
+        case 12:
+            let name = Calendar.current.monthSymbols[min(max(p.anchorMonth, 1), 12) - 1]
+            return "Day \(p.dayOfMonth) of \(name), yearly"
+        default: return "Day \(p.dayOfMonth) · every \(p.everyMonths) months"
+        }
+    }
+
+    /// What this bill costs per month on average (a yearly bill counts 1/12).
+    static func monthlyEquivalent(_ p: PlannedPayment) -> Int { p.amountFening / max(p.everyMonths, 1) }
 
     /// A bill counts as paid for the month when a live expense with the same name exists in it.
     static func isPaid(_ p: PlannedPayment, expenses: [Expense], now: Date, calendar: Calendar = .current) -> Bool {

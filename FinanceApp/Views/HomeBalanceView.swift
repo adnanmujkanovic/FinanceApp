@@ -1,5 +1,6 @@
 import SwiftUI
 import SwiftData
+import Charts
 
 /// "How much do we have right now": accounts, debts, investments and the monthly income of the whole household.
 struct HomeBalanceView: View {
@@ -12,6 +13,8 @@ struct HomeBalanceView: View {
     @Query(filter: #Predicate<Pot> { !$0.archived }) private var pots: [Pot]
     @Query(filter: #Predicate<Property> { !$0.deleted }, sort: \Property.name) private var properties: [Property]
     @State private var showProperties = false
+    @Environment(AuthService.self) private var auth
+    @State private var history: NetWorthHistory?
 
     private var balance: HomeBalance {
         HomeBalance.make(accounts: accounts, expenses: expenses, incomes: incomes, loans: loans,
@@ -33,6 +36,19 @@ struct HomeBalanceView: View {
                 }
                 .card()
                 .listRowInsets(EdgeInsets()).listRowBackground(Color.clear)
+            }
+
+            if let pts = history?.points, pts.count >= 2 {
+                Section("Trend") {
+                    Chart(pts) { p in
+                        LineMark(x: .value("Day", p.date), y: .value("Worth", Double(p.totalFening) / 100))
+                            .interpolationMethod(.monotone)
+                        AreaMark(x: .value("Day", p.date), y: .value("Worth", Double(p.totalFening) / 100))
+                            .foregroundStyle(.blue.opacity(0.12))
+                    }
+                    .chartYScale(domain: .automatic(includesZero: false))
+                    .frame(height: 140)
+                }
             }
 
             Section {
@@ -59,6 +75,10 @@ struct HomeBalanceView: View {
             if !b.cardDebt.isEmpty {
                 Section("Cards in use") {
                     ForEach(b.cardDebt) { LabeledContent($0.name, value: "-" + Money.format(fening: $0.fening)) }
+                    if b.monthlyInterestFening > 0 {
+                        LabeledContent("Interest cost per month", value: "≈ " + Money.format(fening: b.monthlyInterestFening))
+                            .foregroundStyle(.orange)
+                    }
                 }
             }
             if !b.loans.isEmpty {
@@ -84,7 +104,13 @@ struct HomeBalanceView: View {
         }
         .navigationTitle("Home balance")
         .navigationBarTitleDisplayMode(.inline)
-        .task { await investments.refresh() }
+        .task {
+            await investments.refresh()
+            let h = history ?? NetWorthHistory(auth: auth)
+            history = h
+            await h.load()
+            await h.record(balance)
+        }
         .sheet(isPresented: $showProperties) {
             NavigationStack {
                 PropertiesView()

@@ -119,6 +119,8 @@ final class Account {
     var sortOrder: Int
     var updatedAt: Date
     var needsSync: Bool
+    /// Yearly interest rate in percent, for credit cards and overdrafts (0 = not set).
+    var aprPercent: Double = 0
 
     init(
         id: UUID = UUID(),
@@ -276,6 +278,10 @@ final class PlannedPayment {
     var active: Bool
     var updatedAt: Date
     var needsSync: Bool
+    /// 1 = every month; 3, 6 or 12 for quarterly, half-yearly and yearly bills.
+    var everyMonths: Int = 1
+    /// For bills that are not monthly: a month (1...12) the bill falls in; the others follow every `everyMonths`.
+    var anchorMonth: Int = 1
 
     init(
         id: UUID = UUID(),
