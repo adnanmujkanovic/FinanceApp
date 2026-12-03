@@ -26,6 +26,7 @@ enum Backup {
             "family_documents": rows(FamilyDocument.self) { $0.dto(h) },
             "shared_costs": rows(SharedCost.self) { $0.dto(h) },
             "properties": rows(Property.self) { $0.dto(h) },
+            "pocket_entries": rows(PocketEntry.self) { $0.dto(h) },
             "expectations": rows(Expectation.self) { $0.dto(h) },
         ]
         let wrapped = payload.mapValues { $0.map(AnyEncodable.init) }

@@ -210,3 +210,27 @@ final class Expectation {
         self.needsSync = true
     }
 }
+
+/// One line in a child's pocket-money ledger: chore rewards and monthly money in, spending and cash paid out.
+@Model
+final class PocketEntry {
+    @Attribute(.unique) var id: UUID
+    var child: String
+    var amountFening: Int       // positive = in, negative = out
+    var note: String
+    var occurredAt: Date
+    var deleted: Bool
+    var updatedAt: Date
+    var needsSync: Bool
+
+    init(id: UUID = UUID(), child: String, amountFening: Int, note: String = "", occurredAt: Date = .now) {
+        self.id = id
+        self.child = child
+        self.amountFening = amountFening
+        self.note = note
+        self.occurredAt = occurredAt
+        self.deleted = false
+        self.updatedAt = .now
+        self.needsSync = true
+    }
+}

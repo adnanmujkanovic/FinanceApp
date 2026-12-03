@@ -215,3 +215,32 @@ extension Expectation {
 
 extension Expectation: SyncFlagged {}
 extension ExpectationDTO: Identifiable {}
+
+struct PocketEntryDTO: Codable {
+    var id: UUID
+    var householdId: UUID
+    var child: String
+    var amountFening: Int
+    var note: String
+    var occurredAt: Date
+    var deleted: Bool
+    var updatedAt: Date
+}
+
+extension PocketEntry {
+    func dto(_ household: UUID) -> PocketEntryDTO {
+        PocketEntryDTO(id: id, householdId: household, child: child, amountFening: amountFening, note: note,
+                       occurredAt: occurredAt, deleted: deleted, updatedAt: updatedAt)
+    }
+    func apply(_ d: PocketEntryDTO) {
+        child = d.child; amountFening = d.amountFening; note = d.note; occurredAt = d.occurredAt
+        deleted = d.deleted; updatedAt = d.updatedAt; needsSync = false
+    }
+    convenience init(_ d: PocketEntryDTO) {
+        self.init(id: d.id, child: d.child, amountFening: d.amountFening)
+        apply(d)
+    }
+}
+
+extension PocketEntry: SyncFlagged {}
+extension PocketEntryDTO: Identifiable {}

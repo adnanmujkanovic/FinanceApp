@@ -717,3 +717,11 @@ final class ForecastTests: XCTestCase {
         XCTAssertEqual(FixedCosts.make(sources: [salary], bills: [], loans: [loan]).availableFening, 400_000)
     }
 }
+
+final class PocketMoneyTests: XCTestCase {
+    func testRotationStaysWithOneChildWithoutNames() {
+        let t = FamilyTask(title: "Table")
+        t.assignee = "Mila"
+        XCTAssertEqual(HouseholdStore.nextInRotation(t), "Mila")
+    }
+}

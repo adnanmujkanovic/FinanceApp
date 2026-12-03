@@ -50,6 +50,7 @@ enum HouseholdStore {
                 pot.balanceFening += t.rewardFening
                 pot.updatedAt = .now
                 pot.needsSync = true
+                context.insert(PocketEntry(child: pot.owner, amountFening: t.rewardFening, note: t.title, occurredAt: now))
             }
         }
         if t.repeats {
