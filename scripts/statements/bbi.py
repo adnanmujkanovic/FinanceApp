@@ -28,13 +28,30 @@ def money(s: str) -> int:
     return -v if neg else v
 
 
+OWN_ACCOUNT = ("prebacibanje na intesa", "prijenos sa racuna", "prijenos na partiju", "prenosom sa partije",
+               "vlastitog ra", "vlasnika adnan", "vl. adnan", "strane valute preko web")
+
+
 def classify(desc: str) -> tuple[str, str]:
+    """(merchant, kind). internal = money moving between the family's own accounts: never an expense or income."""
     low = desc.lower()
-    if low.startswith(("naknada", "provizija")):
-        return clean(desc.split(";")[0])[:40], "fee"
     merchant = clean(desc.split(";")[0])[:40]
-    if "revolut" in low:
-        return "Revolut", "transfer"      # topping up your own Revolut account is not spending
+    if "provizija za prodaju strane valute" in low or "provizija za otkup strane valute" in low:
+        return merchant, "fee"
+    if low.startswith(("naknada", "provizija", "naplata: naknade")):
+        return merchant, "fee"
+    if "mjesečne naknade" in low or "mjesecne naknade" in low:
+        return merchant, "fee"
+    if "revolut" in low or any(k in low for k in OWN_ACCOUNT):
+        return ("Revolut" if "revolut" in low else merchant), "internal"
+    if re.match(r"transfer( to \w+)?$", low):
+        return merchant, "transfer"      # a person: family or a payment, so a human decides
+    if "trajnim nalogom" in low:
+        return "Standing order", "purchase"
+    if "vrtic" in low or "vrtić" in low:
+        return "Kindergarten", "purchase"
+    if low.startswith(("uplata racuna", "uplata po profakturi", "referenca")):
+        return merchant, "purchase"      # a bill payment
     if any(k in low for k in ("uplata", "isplata", "prenos", "doznaka", "nalog")):
         return merchant, "transfer"
     return merchant, "purchase"

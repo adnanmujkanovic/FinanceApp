@@ -40,7 +40,7 @@ class IntesaTests(unittest.TestCase):
         self.assertEqual(self.st.lines[0].kind, "purchase")
         self.assertEqual(self.st.lines[1].kind, "fee")
         self.assertEqual(self.st.lines[2].merchant, "POS purchase")
-        self.assertEqual(self.st.lines[5].kind, "transfer")       # credit card repayment
+        self.assertEqual(self.st.lines[5].kind, "internal")       # credit card repayment: the card spending is the expense
         self.assertEqual(self.st.lines[7].kind, "transfer")       # explicit payment to a person
         self.assertEqual(self.st.lines[6].kind, "income")
 
@@ -105,3 +105,21 @@ class DetectTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class OwnAccountTests(unittest.TestCase):
+    def test_bbi_moves_between_own_accounts_are_internal(self):
+        from scripts.statements.bbi import classify
+        for d in ("Prebacibanje na Intesa racun", "Prijenos sa racuna: 1413 (vl. ADNAN X)",
+                  "EB 9 - prodaja strane valute preko WEB-a", "Uplata sredstava prenosom sa partije 1413, vlasnika ADNAN"):
+            self.assertEqual(classify(d)[1], "internal", d)
+        self.assertEqual(classify("EB 9 - provizija za prodaju strane valute preko WEB-a")[1], "fee")
+        self.assertEqual(classify("Transfer to wife")[1], "transfer")
+        self.assertEqual(classify("Naplata dospjelih obaveza trajnim nalogom")[1], "purchase")
+        self.assertEqual(classify("Uplata vrtica")[1], "purchase")
+        self.assertEqual(classify("KORPA 3DS; 71000; SARAJEVO")[1], "purchase")
+
+    def test_intesa_internal_moves(self):
+        from scripts.statements.intesa import classify
+        self.assertEqual(classify("SVP-PREBACIBANJE NA INTESA RACUN")[1], "internal")
+        self.assertEqual(classify("TRANSFER TO HUSBAND")[1], "transfer")
