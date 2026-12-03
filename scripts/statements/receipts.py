@@ -41,7 +41,32 @@ def _merchant_from_subject(subject: str) -> str:
     return m.group(1).strip() if m else ""
 
 
+def _parse_monri_old_layout(subject: str, body: str) -> CardPayment | None:
+    """Monri's earlier plain layout (until about mid-October):
+    'Ime trgovca: Korpa / Broj narudžbe: N / Iznos: 135,00 BAM / Status transakcije: Odobrena /
+     Datum i vrijeme transakcije: 09.10.2026 18:28 / Pan: xxxxxx-xxx-xxx-0005'."""
+    merchant = re.search(r"Ime trgovca:\s*(.+)", body)
+    order = re.search(r"Broj narud[žz]be:\s*([\w-]+)", body)
+    amount = re.search(r"Iznos:\s*([\d.,]+)\s*BAM", body)
+    status = re.search(r"Status transakcije:\s*(\w+)", body)
+    when = re.search(r"Datum i vrijeme transakcije:\s*(\d{2}\.\d{2}\.\d{4})\s+(\d{2}:\d{2})", body)
+    if not (merchant and order and amount and status and when):
+        return None
+    if re.match(r"Odobrena|Approved", status.group(1), re.I):
+        outcome = "approved"
+    elif re.match(r"Odbijena|Declined|Rejected", status.group(1), re.I):
+        outcome = "declined"
+    else:
+        return None
+    pan = re.search(r"Pan:\s*([xX\-\d*•]+)", body)
+    last4 = re.sub(r"\D", "", pan.group(1))[-4:] if pan else ""
+    at = datetime.strptime(f"{when.group(1)} {when.group(2)}", "%d.%m.%Y %H:%M").isoformat()
+    return CardPayment("monri", order.group(1), merchant.group(1).strip(), amount_fening(amount.group(1)), at, last4, outcome)
+
+
 def parse_monri(subject: str, body: str) -> CardPayment | None:
+    if "Ime trgovca:" in body:
+        return _parse_monri_old_layout(subject, body)
     amount = re.search(r"([\d.]+,\d{2}|[\d,]+\.\d{2}|\d+)\s*BAM", body)
     order = re.search(r"(?:Broj narud[žz]be|Order number)\s*[:|]?\s*([\w-]+)", body, re.I)
     if not (amount and order):

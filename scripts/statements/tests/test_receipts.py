@@ -18,7 +18,19 @@ CORVUS = ("| Poštovana/poštovani, ovo je automatska poruka. Zabilježili smo V
           "Broj autorizacije: *001884* Vrsta kartice: *VISA* Broj kartice: *470452xxxxxx0005* Uvjeti trgovca |")
 
 
+MONRI_OLD = ("Poštovani Adnan,\nHvala vam na ukazanom povjerenju i korištenju Monrijeve usluge online plaćanja.\n"
+             "Ime trgovca: Test Shop\nBroj narudžbe: 7770001\nIznos: 135,00 BAM\nStatus transakcije: Odobrena\n\n"
+             "Datum i vrijeme transakcije: 09.10.2026 18:28\nVrsta plaćanja: Visa\nPan: xxxxxx-xxx-xxx-0005\nID trgovca (MID): 99\n")
+
+
 class ReceiptTests(unittest.TestCase):
+    def test_monri_older_layout(self):
+        p = parse_receipt("ipg@monri.com", "Test Shop - Broj narudžbe 7770001", MONRI_OLD)
+        self.assertEqual((p.order_no, p.merchant, p.amount_fening, p.last4, p.outcome), ("7770001", "Test Shop", 13500, "0005", "approved"))
+        self.assertEqual(p.at_local, "2026-10-09T18:28:00")
+        declined = parse_receipt("ipg@monri.com", "x", MONRI_OLD.replace("Odobrena", "Odbijena"))
+        self.assertEqual(declined.outcome, "declined")
+
     def test_monri_approved(self):
         p = parse_receipt("ipg@monri.com", "Test Shop - Broj narudžbe 5550001", MONRI)
         self.assertEqual((p.gateway, p.order_no, p.merchant, p.amount_fening, p.last4, p.outcome),
