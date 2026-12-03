@@ -2,15 +2,15 @@ import SwiftUI
 import SwiftData
 
 enum AppTab: String, CaseIterable, Identifiable {
-    case today, family, month, entries, budget, settings
+    case today, family, budget, month, entries, settings
     var id: String { rawValue }
 
     var title: String {
         switch self {
         case .today: "Today"
         case .family: "Family"
-        case .month: "Month"
-        case .entries: "Entries"
+        case .month: "Spending"
+        case .entries: "Expenses"
         case .budget: "Budget"
         case .settings: "Settings"
         }
