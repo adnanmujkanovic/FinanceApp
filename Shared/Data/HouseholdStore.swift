@@ -1,5 +1,6 @@
 import Foundation
 import SwiftData
+import WidgetKit
 
 /// Writes for the shopping list, tasks and people names. Shared with the Siri intent.
 @MainActor
@@ -34,22 +35,44 @@ enum HouseholdStore {
     static func touch(_ item: ShoppingItem) {
         item.updatedAt = .now
         item.needsSync = true
+        WidgetCenter.shared.reloadAllTimelines()
     }
 
     // MARK: Tasks
 
-    /// Marks a task done. A repeating task moves to its next due date and stays open.
-    static func complete(_ t: FamilyTask, now: Date = .now, calendar: Calendar = .current) {
+    /// Marks a task done. A repeating task moves to its next due date and stays open; with a rotation the
+    /// next turn goes to the next child. A reward is paid into the goal owned by whoever did it.
+    static func complete(_ t: FamilyTask, in context: ModelContext, now: Date = .now, calendar: Calendar = .current) {
+        if t.rewardFening > 0, !t.assignee.isEmpty {
+            let who = t.assignee
+            let pots = (try? context.fetch(FetchDescriptor<Pot>(predicate: #Predicate { !$0.archived }))) ?? []
+            if let pot = pots.first(where: { $0.owner.lowercased() == who.lowercased() }) {
+                pot.balanceFening += t.rewardFening
+                pot.updatedAt = .now
+                pot.needsSync = true
+            }
+        }
         if t.repeats {
             t.dueAt = nextDue(from: t.dueAt ?? now, unit: t.repeatUnit, every: t.repeatEvery, now: now, calendar: calendar)
             t.done = false
             t.doneAt = now
+            t.assignee = nextInRotation(t)
         } else {
             t.done = true
             t.doneAt = now
         }
         t.updatedAt = .now
         t.needsSync = true
+        try? context.save()
+        WidgetCenter.shared.reloadAllTimelines()
+    }
+
+    /// Whose turn comes after the current assignee; unchanged without a rotation.
+    static func nextInRotation(_ t: FamilyTask) -> String {
+        let names = t.rotationNames
+        guard names.count > 1 else { return t.assignee }
+        guard let i = names.firstIndex(where: { $0.lowercased() == t.assignee.lowercased() }) else { return names[0] }
+        return names[(i + 1) % names.count]
     }
 
     static func reopen(_ t: FamilyTask) {
@@ -57,6 +80,7 @@ enum HouseholdStore {
         t.doneAt = nil
         t.updatedAt = .now
         t.needsSync = true
+        WidgetCenter.shared.reloadAllTimelines()
     }
 
     /// The first due date after `now` that is a whole number of repeats after `due`.

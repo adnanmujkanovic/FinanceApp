@@ -62,8 +62,7 @@ struct HomeDisplayView: View {
                             if dueTasks.isEmpty { empty("All done") }
                             ForEach(dueTasks.prefix(10)) { t in
                                 Button {
-                                    HouseholdStore.complete(t)
-                                    try? context.save()
+                                    HouseholdStore.complete(t, in: context)
                                     Haptics.success()
                                 } label: {
                                     HStack(spacing: 10) {

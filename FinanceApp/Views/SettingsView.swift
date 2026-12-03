@@ -6,6 +6,7 @@ struct SettingsView: View {
     @Environment(AuthService.self) private var auth
     @Environment(SyncEngine.self) private var sync
     @Environment(AppLock.self) private var lock
+    @State private var backupURL: URL?
 
     @Query(sort: \Member.name) private var members: [Member]
     @Query(filter: #Predicate<Expense> { !$0.deleted }) private var expenses: [Expense]
@@ -105,6 +106,13 @@ struct SettingsView: View {
                         item: CSVFile(text: CSVExport.make(expenses: expenses, categories: categories, accounts: accounts, members: members)),
                         preview: SharePreview("expenses.csv")
                     ) { Label("Export all entries (CSV)", systemImage: "square.and.arrow.up") }
+                    if let backupURL {
+                        ShareLink(item: backupURL) { Label("Share the backup file", systemImage: "square.and.arrow.up.on.square") }
+                    } else {
+                        Button {
+                            backupURL = try? Backup.file(in: context, household: auth.householdID ?? UUID())
+                        } label: { Label("Back up everything (JSON file)", systemImage: "externaldrive.badge.checkmark") }
+                    }
                     NavigationLink { RecentlyDeletedView() } label: {
                         Label("Recently deleted", systemImage: "trash")
                     }

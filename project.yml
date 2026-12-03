@@ -59,6 +59,7 @@ targets:
     entitlements:
       path: FinanceApp/FinanceApp.entitlements
       properties:
+        aps-environment: development   # TestFlight and App Store builds switch to production automatically
         com.apple.security.application-groups:
           - group.$(BUNDLE_PREFIX).financeapp
         # Needs the paid Apple Developer account. For a free Apple ID build, delete these two lines.

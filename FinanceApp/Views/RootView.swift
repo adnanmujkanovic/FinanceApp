@@ -74,6 +74,7 @@ struct RootView: View {
     @Environment(\.horizontalSizeClass) private var sizeClass
     @Environment(\.modelContext) private var context
     @Environment(SyncEngine.self) private var sync
+    @Environment(AuthService.self) private var auth
     @Environment(ToastState.self) private var toast
     @Environment(AppLock.self) private var lock
 
@@ -110,6 +111,9 @@ struct RootView: View {
             quickAdd = QuickAddPrefill(item: item)
         }
         // Control Center, lock-screen control, Action button, Siri "open quick add".
+        .onReceive(NotificationCenter.default.publisher(for: .apnsTokenChanged)) { _ in
+            Task { await PushRegistration.sync(auth: auth) }
+        }
         .onChange(of: scenePhase, initial: true) { _, phase in
             switch phase {
             case .active:
@@ -118,6 +122,7 @@ struct RootView: View {
                     quickAdd = QuickAddPrefill(item: "")
                 }
                 sync.requestSync()
+                Task { await PushRegistration.sync(auth: auth) }
                 if !homeMode { Notifications.evaluateNudges(in: context) }
                 if !homeMode { Task { await Notifications.rescheduleBillReminders(in: context) } }
                 Task { await Notifications.rescheduleEventReminders(in: context) }

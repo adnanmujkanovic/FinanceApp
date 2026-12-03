@@ -1,5 +1,6 @@
 import SwiftUI
 import SwiftData
+import WidgetKit
 
 enum RepeatChoice: String, CaseIterable, Identifiable {
     case none = "", day, week, month, year
@@ -20,6 +21,7 @@ struct FamilyTasksView: View {
     @Query(filter: #Predicate<FamilyTask> { !$0.deleted }, sort: \FamilyTask.title) private var tasks: [FamilyTask]
 
     @State private var adding = false
+    @State private var starting = false
     @State private var editing: FamilyTask?
     @State private var who: String?
     @State private var people: [String] = []
@@ -66,10 +68,14 @@ struct FamilyTasksView: View {
         .navigationTitle("Tasks")
         .toolbar {
             ToolbarItem(placement: .primaryAction) {
-                Button { adding = true } label: { Image(systemName: "plus") }.accessibilityLabel("Add task")
+                Menu {
+                    Button { adding = true } label: { Label("New task", systemImage: "plus") }
+                    Button { starting = true } label: { Label("Yearly basics", systemImage: "calendar.badge.checkmark") }
+                } label: { Image(systemName: "plus") }.accessibilityLabel("Add task")
             }
         }
         .onAppear { people = HouseholdStore.people(in: context) }
+        .sheet(isPresented: $starting) { StarterTasksSheet() }
         .sheet(isPresented: $adding, onDismiss: { people = HouseholdStore.people(in: context) }) { TaskEditor(task: nil) }
         .sheet(item: $editing, onDismiss: { people = HouseholdStore.people(in: context) }) { TaskEditor(task: $0) }
     }
@@ -81,7 +87,7 @@ struct FamilyTasksView: View {
                 ForEach(list) { t in
                     HStack(spacing: 12) {
                         Button {
-                            if t.done { HouseholdStore.reopen(t) } else { HouseholdStore.complete(t) }
+                            if t.done { HouseholdStore.reopen(t) } else { HouseholdStore.complete(t, in: context) }
                             try? context.save()
                             Haptics.success()
                             Task { await Notifications.rescheduleTaskReminders(in: context) }
@@ -144,6 +150,8 @@ struct TaskEditor: View {
     @State private var repeatUnit = RepeatChoice.none
     @State private var every = 1
     @State private var note = ""
+    @State private var rotation: Set<String> = []
+    @State private var rewardText = ""
 
     var body: some View {
         NavigationStack {
@@ -168,6 +176,24 @@ struct TaskEditor: View {
                         Stepper("Every \(every) \(repeatUnit.rawValue)\(every == 1 ? "" : "s")", value: $every, in: 1...36)
                     }
                 } footer: { if repeatUnit != .none { Text("When you tick it, it moves to the next date by itself. It needs a due date.") } }
+                if repeatUnit != .none {
+                    Section {
+                        ForEach(people, id: \.self) { name in
+                            Button {
+                                if rotation.contains(name) { rotation.remove(name) } else { rotation.insert(name) }
+                            } label: {
+                                HStack {
+                                    Text(name).foregroundStyle(.primary)
+                                    Spacer()
+                                    if rotation.contains(name) { Image(systemName: "checkmark").foregroundStyle(.tint) }
+                                }
+                            }
+                        }
+                    } header: { Text("Take turns") } footer: { Text("Pick two or more and each repeat goes to the next person, e.g. the girls swap the dishes every week.") }
+                }
+                Section {
+                    TextField("Reward in KM (optional)", text: $rewardText).keyboardType(.decimalPad)
+                } footer: { Text("Paid into the goal owned by whoever ticks it, e.g. pocket money.") }
                 Section("Notes") { TextField("Anything to remember", text: $note, axis: .vertical) }
             }
             .navigationTitle(task == nil ? "New task" : "Edit task")
@@ -189,6 +215,8 @@ struct TaskEditor: View {
         if let d = t.dueAt { hasDue = true; due = d }
         repeatUnit = RepeatChoice(rawValue: t.repeatUnit) ?? .none
         every = max(1, t.repeatEvery)
+        rotation = Set(t.rotationNames)
+        if t.rewardFening > 0 { rewardText = String(format: "%.2f", Double(t.rewardFening) / 100) }
     }
 
     private func save() {
@@ -201,10 +229,17 @@ struct TaskEditor: View {
         target.repeatUnit = repeatUnit.rawValue
         target.repeatEvery = every
         target.note = note
+        // Keep the people in the order they appear in the picker; the first starts if nobody is assigned.
+        let turns = people.filter { rotation.contains($0) }
+        target.rotation = repeatUnit == .none ? "" : turns.joined(separator: ", ")
+        if turns.count > 1 && target.assignee.isEmpty { target.assignee = turns[0] }
+        let reward = Double(rewardText.replacingOccurrences(of: ",", with: ".")) ?? 0
+        target.rewardFening = max(0, Int((reward * 100).rounded()))
         target.updatedAt = .now
         target.needsSync = true
         if task == nil { context.insert(target) }
         try? context.save()
+        WidgetCenter.shared.reloadAllTimelines()
         Task { await Notifications.rescheduleTaskReminders(in: context) }
         Haptics.success()
         dismiss()

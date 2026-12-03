@@ -3,6 +3,7 @@ import SwiftData
 
 @main
 struct FinanceAppApp: App {
+    @UIApplicationDelegateAdaptor(PushAppDelegate.self) private var pushDelegate
     let container: ModelContainer
     @State private var auth: AuthService
     @State private var sync: SyncEngine

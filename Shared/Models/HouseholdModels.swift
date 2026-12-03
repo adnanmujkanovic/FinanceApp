@@ -37,6 +37,8 @@ final class FamilyTask {
     var done: Bool
     var doneAt: Date?
     var note: String
+    var rotation: String = ""       // comma separated names, taking turns
+    var rewardFening: Int = 0       // paid into the assignee's goal when done
     var deleted: Bool
     var updatedAt: Date
     var needsSync: Bool
@@ -55,6 +57,7 @@ final class FamilyTask {
     }
 
     var repeats: Bool { !repeatUnit.isEmpty }
+    var rotationNames: [String] { rotation.split(separator: ",").map { $0.trimmingCharacters(in: .whitespaces) }.filter { !$0.isEmpty } }
 }
 
 /// What is for lunch or dinner on one day.
@@ -106,6 +109,32 @@ final class FamilyDocument {
         self.owner = ""
         self.note = ""
         self.hasPhoto = false
+        self.deleted = false
+        self.updatedAt = .now
+        self.needsSync = true
+    }
+}
+
+/// Something one adult paid for the whole family (school trip, plumber). Split equally between the adults.
+@Model
+final class SharedCost {
+    @Attribute(.unique) var id: UUID
+    var title: String
+    var amountFening: Int
+    var paidBy: UUID?           // Member.id
+    var occurredAt: Date
+    var settled: Bool
+    var deleted: Bool
+    var updatedAt: Date
+    var needsSync: Bool
+
+    init(id: UUID = UUID(), title: String, amountFening: Int, paidBy: UUID?, occurredAt: Date = .now) {
+        self.id = id
+        self.title = title
+        self.amountFening = amountFening
+        self.paidBy = paidBy
+        self.occurredAt = occurredAt
+        self.settled = false
         self.deleted = false
         self.updatedAt = .now
         self.needsSync = true

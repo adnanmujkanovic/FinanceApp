@@ -22,6 +22,8 @@ struct FamilyTaskDTO: Codable {
     var done: Bool
     var doneAt: Date?
     var note: String
+    var rotation: String
+    var rewardFening: Int
     var deleted: Bool
     var updatedAt: Date
 }
@@ -66,11 +68,11 @@ extension FamilyTask {
     func dto(_ household: UUID) -> FamilyTaskDTO {
         FamilyTaskDTO(id: id, householdId: household, title: title, assignee: assignee, dueAt: dueAt,
                       repeatUnit: repeatUnit, repeatEvery: repeatEvery, done: done, doneAt: doneAt, note: note,
-                      deleted: deleted, updatedAt: updatedAt)
+                      rotation: rotation, rewardFening: rewardFening, deleted: deleted, updatedAt: updatedAt)
     }
     func apply(_ d: FamilyTaskDTO) {
         title = d.title; assignee = d.assignee; dueAt = d.dueAt; repeatUnit = d.repeatUnit; repeatEvery = d.repeatEvery
-        done = d.done; doneAt = d.doneAt; note = d.note; deleted = d.deleted; updatedAt = d.updatedAt; needsSync = false
+        done = d.done; doneAt = d.doneAt; note = d.note; rotation = d.rotation; rewardFening = d.rewardFening; deleted = d.deleted; updatedAt = d.updatedAt; needsSync = false
     }
     convenience init(_ d: FamilyTaskDTO) { self.init(id: d.id, title: d.title); apply(d) }
 }
@@ -107,3 +109,33 @@ extension ShoppingItemDTO: Identifiable {}
 extension FamilyTaskDTO: Identifiable {}
 extension MealEntryDTO: Identifiable {}
 extension FamilyDocumentDTO: Identifiable {}
+
+struct SharedCostDTO: Codable {
+    var id: UUID
+    var householdId: UUID
+    var title: String
+    var amountFening: Int
+    var paidBy: UUID?
+    var occurredAt: Date
+    var settled: Bool
+    var deleted: Bool
+    var updatedAt: Date
+}
+
+extension SharedCost {
+    func dto(_ household: UUID) -> SharedCostDTO {
+        SharedCostDTO(id: id, householdId: household, title: title, amountFening: amountFening, paidBy: paidBy,
+                      occurredAt: occurredAt, settled: settled, deleted: deleted, updatedAt: updatedAt)
+    }
+    func apply(_ d: SharedCostDTO) {
+        title = d.title; amountFening = d.amountFening; paidBy = d.paidBy; occurredAt = d.occurredAt
+        settled = d.settled; deleted = d.deleted; updatedAt = d.updatedAt; needsSync = false
+    }
+    convenience init(_ d: SharedCostDTO) {
+        self.init(id: d.id, title: d.title, amountFening: d.amountFening, paidBy: d.paidBy, occurredAt: d.occurredAt)
+        apply(d)
+    }
+}
+
+extension SharedCost: SyncFlagged {}
+extension SharedCostDTO: Identifiable {}

@@ -26,6 +26,7 @@ turn on family sync, Claude categorization and chat access.
    - `supabase/migrations/0013_advisor_snapshot.sql`
    - `supabase/migrations/0014_event_icon_kids.sql`
    - `supabase/migrations/0015_household_hub.sql`
+   - `supabase/migrations/0016_chores_split_push.sql`
 3. Optional check: `supabase/tests/00_auth_stub.sql` and `01_behaviour.sql` exercise row-level
    security, the household invite flow, newest-wins conflicts and the CSV view. They are written for a
    scratch Postgres (they create fake `auth` objects), so **do not run them on the real project**.
@@ -116,3 +117,23 @@ For a free Apple ID (simulator only) delete the two `applesignin` lines in `proj
 | Entries stay "Uncategorized" | Function not deployed, `ANTHROPIC_API_KEY` missing, or phone offline: they are retried on the next sync |
 | Widget shows stale numbers | Open the app once; widgets reload after every save and every 30 minutes |
 | Widgets show empty data | App Group id differs between `project.yml` and `AppGroup.identifier` |
+
+## Alerts when someone assigns you something (push)
+
+The database calls the `notify` Edge Function when a task is assigned, an item is added to the shopping list or a
+calendar event is created. It needs an Apple push key:
+
+1. developer.apple.com → Certificates, Identifiers & Profiles → Keys → create a key with **Apple Push Notifications service (APNs)**. Download the `.p8` file once.
+2. Supabase → Edge Functions → Secrets: `APNS_KEY_P8` (the whole file contents), `APNS_KEY_ID`, `APNS_TEAM_ID`, `APNS_BUNDLE_ID` (the app's bundle id).
+3. Both phones open the app once and allow notifications. Until the secrets exist the function answers "apns is not configured" and nothing is sent.
+
+Xcode builds use the sandbox push server, TestFlight builds the production one (picked automatically).
+
+## Siri
+
+"Add a task in Family" / "Add a chore in Family" (Siri asks who and what), "What chores do I have left in Family",
+"What is on the calendar in Family", "What is on the shopping list in Family".
+
+## Backup
+
+Settings → Data → Back up everything creates a JSON file you can save to Files or iCloud Drive.

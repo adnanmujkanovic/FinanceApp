@@ -543,19 +543,65 @@ final class BriefingTests: XCTestCase {
 
 @MainActor
 final class TaskRepeatTests: XCTestCase {
+    private var context: ModelContext { Persistence.makeContainer(inMemory: true).mainContext }
+
     func testRepeatMovesToTheNextFutureDate() {
         let t = FamilyTask(title: "Tire swap")
         t.dueAt = date(2026, 4, 1)
         t.repeatUnit = "month"
         t.repeatEvery = 6
-        HouseholdStore.complete(t, now: date(2026, 4, 2))
+        HouseholdStore.complete(t, in: context, now: date(2026, 4, 2))
         XCTAssertFalse(t.done)
         XCTAssertEqual(t.dueAt, date(2026, 10, 1))
     }
 
     func testPlainTaskIsDone() {
         let t = FamilyTask(title: "Sign form")
-        HouseholdStore.complete(t)
+        HouseholdStore.complete(t, in: context)
         XCTAssertTrue(t.done)
+    }
+
+    func testRotationHandsOverAndRewardIsPaid() {
+        let ctx = context
+        let pot = Pot(name: "Mia's pocket money")
+        pot.owner = "Mia"
+        ctx.insert(pot)
+        let t = FamilyTask(title: "Dishes")
+        t.assignee = "Mia"
+        t.rotation = "Mia, Lea"
+        t.rewardFening = 200
+        t.dueAt = date(2026, 12, 6)
+        t.repeatUnit = "week"
+        HouseholdStore.complete(t, in: ctx, now: date(2026, 12, 6))
+        XCTAssertEqual(t.assignee, "Lea")
+        XCTAssertEqual(pot.balanceFening, 200)
+        XCTAssertEqual(t.dueAt, date(2026, 12, 13))
+    }
+}
+
+final class SplitMathTests: XCTestCase {
+    func testOneAdultPaidAndOwesAreSquared() {
+        let a = UUID(), b = UUID()
+        let c1 = SharedCost(title: "Plumber", amountFening: 10_000, paidBy: a)
+        let c2 = SharedCost(title: "School trip", amountFening: 4_000, paidBy: b)
+        let bal = SplitMath.balances(costs: [c1, c2], members: [a, b])
+        XCTAssertEqual(bal.first { $0.memberID == a }?.netFening, 3_000)
+        let t = SplitMath.settleUp(bal)
+        XCTAssertEqual(t, [SplitMath.Transfer(from: b, to: a, fening: 3_000)])
+    }
+
+    func testSettledCostsAreIgnored() {
+        let a = UUID(), b = UUID()
+        let c = SharedCost(title: "Old", amountFening: 5_000, paidBy: a)
+        c.settled = true
+        XCTAssertTrue(SplitMath.settleUp(SplitMath.balances(costs: [c], members: [a, b])).isEmpty)
+    }
+}
+
+final class StarterTaskTests: XCTestCase {
+    func testFirstDueIsNextOccurrence() {
+        let s = StarterTask.all.first { $0.id == "tire-spring" }!
+        XCTAssertEqual(s.firstDue(now: date(2026, 12, 3)), date(2027, 4, 1))
+        XCTAssertEqual(s.firstDue(now: date(2026, 2, 1)), date(2026, 4, 1))
     }
 }

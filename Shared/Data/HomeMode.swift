@@ -15,7 +15,7 @@ enum HomeMode {
     /// Tables that carry money. Skipped by sync while home mode is on.
     static let moneyTables: Set<String> = [
         "accounts", "categories", "category_memory", "expenses", "incomes", "income_sources", "loans",
-        "planned_payments", "bill_inbox",
+        "planned_payments", "bill_inbox", "shared_costs",
     ]
 
     /// Deletes the local copy of everything financial and forgets the pull positions, so turning home mode off
@@ -26,6 +26,7 @@ enum HomeMode {
         for e in (try? context.fetch(FetchDescriptor<Income>())) ?? [] { context.delete(e) }
         for e in (try? context.fetch(FetchDescriptor<IncomeSource>())) ?? [] { context.delete(e) }
         for e in (try? context.fetch(FetchDescriptor<Loan>())) ?? [] { context.delete(e) }
+        for e in (try? context.fetch(FetchDescriptor<SharedCost>())) ?? [] { context.delete(e) }
         for e in (try? context.fetch(FetchDescriptor<BillInboxItem>())) ?? [] { context.delete(e) }
         for e in (try? context.fetch(FetchDescriptor<PlannedPayment>())) ?? [] { context.delete(e) }
         for e in (try? context.fetch(FetchDescriptor<Account>())) ?? [] { context.delete(e) }

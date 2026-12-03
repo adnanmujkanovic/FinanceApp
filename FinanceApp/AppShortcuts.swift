@@ -41,6 +41,26 @@ struct FinanceShortcuts: AppShortcutsProvider {
             systemImageName: "checklist"
         )
         AppShortcut(
+            intent: AddTaskIntent(),
+            phrases: [
+                "Add a task in \(.applicationName)",
+                "Add task for someone in \(.applicationName)",
+                "Give someone a task in \(.applicationName)",
+            ],
+            shortTitle: "Add task",
+            systemImageName: "checklist.checked"
+        )
+        AppShortcut(
+            intent: AddChoreIntent(),
+            phrases: [
+                "Add a chore in \(.applicationName)",
+                "Add chore for a child in \(.applicationName)",
+                "Give a chore in \(.applicationName)",
+            ],
+            shortTitle: "Add chore",
+            systemImageName: "sparkles"
+        )
+        AppShortcut(
             intent: CalendarQueryIntent(),
             phrases: [
                 "What is on the calendar in \(.applicationName)",

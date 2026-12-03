@@ -164,6 +164,7 @@ struct BudgetView: View {
     private var potsSection: some View {
         Section {
             NavigationLink { GoalsView() } label: { Label("See goals as pictures", systemImage: "square.grid.2x2") }
+            NavigationLink { SharedCostsView() } label: { Label("Shared costs: who owes whom", systemImage: "arrow.left.arrow.right") }
             ForEach(pots) { p in
                 VStack(alignment: .leading, spacing: 6) {
                     HStack {

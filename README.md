@@ -50,7 +50,7 @@ FinanceApp/                  App target
   Views/  Sync/  Services/  Data/Seeder.swift  AppShortcuts.swift
 FinanceWidgets/              Widget extension: home, lock screen, Control
 FinanceAppTests/             Unit tests (written, not yet run)
-supabase/migrations/         0001 schema, 0002 sync + planning, 0003 income, 0004 loans + cards + income sources, 0005 bill inbox, 0006 bank statement import, 0007 payment orders, 0008 card payments, 0009 catch-up, 0010 investments, 0011 order threshold + decline retries, 0012 family hub (goals look, calendar, advice), 0013 advisor snapshot, 0014 event icon + kids, 0015 shopping, tasks, meals, documents (+ storage bucket)
+supabase/migrations/         0001 schema, 0002 sync + planning, 0003 income, 0004 loans + cards + income sources, 0005 bill inbox, 0006 bank statement import, 0007 payment orders, 0008 card payments, 0009 catch-up, 0010 investments, 0011 order threshold + decline retries, 0012 family hub (goals look, calendar, advice), 0013 advisor snapshot, 0014 event icon + kids, 0015 shopping, tasks, meals, documents (+ storage bucket), 0016 chore rotation + rewards, shared costs, push tokens and triggers
 supabase/functions/categorize/
 supabase/tests/              Postgres behaviour tests
 scripts/mirror_csv.py        Database -> expenses/expenses.csv
