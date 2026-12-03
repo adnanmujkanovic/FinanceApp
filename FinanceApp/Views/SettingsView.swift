@@ -22,6 +22,11 @@ struct SettingsView: View {
             Form {
                 Section("Sync") {
                     NavigationLink {
+                        CatchUpView()
+                    } label: {
+                        Label("Catch up on the past 3 months", systemImage: "clock.arrow.circlepath")
+                    }
+                    NavigationLink {
                         SyncSettingsView()
                     } label: {
                         HStack {

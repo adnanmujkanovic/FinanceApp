@@ -13,6 +13,7 @@ struct SyncSettingsView: View {
     @State private var inviteCode = ""
     @State private var busy = false
     @State private var error: String?
+    @State private var showCatchUp = false
     @Query(sort: \Member.name) private var members: [Member]
     @AppStorage("currentMemberID", store: AppGroup.defaults) private var currentMemberID = ""
 
@@ -40,6 +41,9 @@ struct SyncSettingsView: View {
         .navigationBarTitleDisplayMode(.inline)
         .disabled(busy)
         .overlay { if busy { ProgressView().controlSize(.large) } }
+        .sheet(isPresented: $showCatchUp) {
+            NavigationStack { CatchUpView(offered: true) }
+        }
         .onAppear {
             if memberName.isEmpty { memberName = members.first { $0.id.uuidString == currentMemberID }?.name ?? "" }
         }
@@ -156,6 +160,11 @@ struct SyncSettingsView: View {
         busy = true
         error = nil
         defer { busy = false }
-        do { try await work() } catch { self.error = error.localizedDescription }
+        do { try await work() } catch { self.error = error.localizedDescription; return }
+        // First time in a household: offer to collect the past months from email.
+        if auth.hasHousehold, !AppGroup.defaults.bool(forKey: "catchUpOffered") {
+            AppGroup.defaults.set(true, forKey: "catchUpOffered")
+            showCatchUp = true
+        }
     }
 }
