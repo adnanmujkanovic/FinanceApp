@@ -10,6 +10,13 @@ struct PropertiesView: View {
 
     private static let statusLabels = ["home": "We live here", "rented": "Rented out", "empty": "Empty"]
 
+    private static func detail(_ p: Property) -> String {
+        let size = p.areaM2.isFinite ? Int(p.areaM2) : 0
+        let unit = p.currency == "EUR" ? "€" : "KM"
+        let status = statusLabels[p.status] ?? p.status
+        return "\(size) m² · \(p.pricePerM2) \(unit)/m² · \(status)"
+    }
+
     var body: some View {
         List {
             Section {
@@ -18,7 +25,7 @@ struct PropertiesView: View {
                         HStack {
                             VStack(alignment: .leading, spacing: 2) {
                                 Text(p.name).foregroundStyle(.primary)
-                                Text("\(Int(p.areaM2)) m² · \(p.pricePerM2) \(p.currency == "EUR" ? "€" : "KM")/m² · \(Self.statusLabels[p.status] ?? p.status)")
+                                Text(Self.detail(p))
                                     .font(.caption).foregroundStyle(.secondary)
                             }
                             Spacer()
