@@ -42,6 +42,39 @@ on conflict (household_id, source_ref) where source_ref <> '' do nothing;
 Privacy: bill details and account numbers never go in this repository. They live only in your Supabase project,
 which is protected by row-level security.
 
+## Card receipts from payment gateways (Monri, CorvusPay)
+
+Many Bosnian shops take card payments through a gateway that emails a receipt. These are picked up automatically:
+
+| Sender | Covers |
+|---|---|
+| `ipg@monri.com` (Monri) | Korpa, Uniqa insurance, Moj BH Telecom top-ups, Entrio and OAC tickets, JYSK, OBI and other shops that use Monri |
+| `no-reply@corvuspay.com` (CorvusPay) | CineStar and other CorvusPay shops |
+
+Each approved BAM receipt becomes an expense with the shop's name, the time of payment and the card's last four digits.
+
+| Receipt | Result |
+|---|---|
+| Approved, nothing logged yet | **Recorded** as an expense, labelled `online`. The category comes from your remembered corrections and keyword rules, then Claude. |
+| Approved, and the same amount was already logged within 12 hours (by hand, bank SMS or a payment-order notice) | **Linked** to that entry: nothing is added twice. |
+| Declined | Recorded for reference, no expense. |
+| Same order twice | Ignored. |
+| Foreign currency, refunds, other layouts | Skipped. Foreign-currency purchases (Apple, PayPal, Uber Eats) carry the real BAM amount only on the bank statement, so the statement import adds them. |
+
+**Which account paid?** The receipt shows only the last four digits of the card. Tell the system once which card is
+which: `select public.map_card('<household uuid>', '1234', 'Intesa');`. Until a card is mapped, the expense has no account;
+the monthly statement import fills it in when it matches the same payment.
+
+```sh
+python3 scripts/statements/import_receipt.py --household <uuid> --sender ipg@monri.com --subject "<email subject>" < email_body.txt
+```
+
+In the automated run, Gmail is searched for `from:(ipg@monri.com OR no-reply@corvuspay.com)` over the last 3 days; each email goes
+through `import_receipt.py` and the SQL is run. The summary lists new, linked and declined payments.
+
+Other senders seen in the mailbox and what happens to them: Apple, PayPal, Stripe, Amazon, Netflix and Garmin charge in foreign
+currency (statement import); Telemach, m:tel and BH Telecom bills go to the bills inbox; bank notices are covered above.
+
 ## Payment-order notices ("Obavjestenje o odobrenju naloga")
 
 When you approve a payment in BBI (mBBI@bbi.ba) or Intesa (elba@intesasanpaolobanka.ba), the bank emails a notice with

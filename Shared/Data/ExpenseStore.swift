@@ -191,12 +191,12 @@ enum ExpenseStore {
 
     // MARK: - Lookups
 
-    private static func memoryMap(in context: ModelContext) -> [String: UUID] {
+    static func memoryMap(in context: ModelContext) -> [String: UUID] {
         let all = (try? context.fetch(FetchDescriptor<CategoryMemory>())) ?? []
         return Dictionary(all.map { ($0.normalizedItem, $0.categoryID) }, uniquingKeysWith: { a, _ in a })
     }
 
-    private static func ruleList(in context: ModelContext) -> [(keyword: String, categoryID: UUID)] {
+    static func ruleList(in context: ModelContext) -> [(keyword: String, categoryID: UUID)] {
         let all = (try? context.fetch(FetchDescriptor<KeywordRule>())) ?? []
         return all.map { ($0.keyword, $0.categoryID) }
     }

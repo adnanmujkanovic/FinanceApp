@@ -272,12 +272,30 @@ final class SyncEngine {
 
     /// Entries the device could not resolve (no memory, no rule) go to the Edge Function once online.
     func categorizePending(context: ModelContext) async {
-        guard let token = try? await auth.validAccessToken() else { return }
         let pending = (try? context.fetch(FetchDescriptor<Expense>(
             predicate: #Predicate { $0.deleted == false && $0.categoryID == nil && $0.item != "" }
         ))) ?? []
 
-        for e in pending.prefix(20) where e.categorySource == .none {
+        // Entries created outside the app (card receipts, bank statements, payment orders) arrive uncategorized. Try the
+        // family's remembered corrections and keyword rules first: they need no network and always win over a guess.
+        let memory = ExpenseStore.memoryMap(in: context)
+        let rules = ExpenseStore.ruleList(in: context)
+        var needsClaude: [Expense] = []
+        for e in pending where e.categorySource == .none {
+            let r = Categorizer.resolve(item: e.item, memory: memory, rules: rules)
+            if let id = r.categoryID {
+                e.categoryID = id
+                e.categorySource = r.source
+                e.confidence = r.confidence
+                ExpenseStore.touch(e)
+            } else {
+                needsClaude.append(e)
+            }
+        }
+        if context.hasChanges { try? context.save() }
+
+        guard let token = try? await auth.validAccessToken() else { return }
+        for e in needsClaude.prefix(20) {
             struct Req: Encodable { let item: String; let amountFening: Int; let occurredAt: Date }
             struct Res: Decodable { let categoryId: UUID?; let confidence: Double? }
             guard let body = try? SyncCoding.encoder.encode(Req(item: e.item, amountFening: e.amountFening, occurredAt: e.occurredAt)),
