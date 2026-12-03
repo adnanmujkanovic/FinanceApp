@@ -95,6 +95,7 @@ struct PotDTO: Codable {
     var icon: String
     var color: String
     var deadline: Date?
+    var owner: String
     var updatedAt: Date
 }
 
@@ -237,13 +238,13 @@ extension Pot {
         PotDTO(
             id: id, householdId: household, name: name, targetFening: targetFening,
             monthlyContributionFening: monthlyContributionFening, balanceFening: balanceFening,
-            archived: archived, icon: icon, color: color, deadline: deadline, updatedAt: updatedAt
+            archived: archived, icon: icon, color: color, deadline: deadline, owner: owner, updatedAt: updatedAt
         )
     }
 
     func apply(_ d: PotDTO) {
         name = d.name; targetFening = d.targetFening; monthlyContributionFening = d.monthlyContributionFening
-        balanceFening = d.balanceFening; archived = d.archived; icon = d.icon; color = d.color; deadline = d.deadline
+        balanceFening = d.balanceFening; archived = d.archived; icon = d.icon; color = d.color; deadline = d.deadline; owner = d.owner
         updatedAt = d.updatedAt; needsSync = false
     }
 

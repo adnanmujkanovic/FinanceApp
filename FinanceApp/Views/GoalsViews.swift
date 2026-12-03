@@ -188,7 +188,7 @@ struct GoalTile: View {
                 .foregroundStyle(p > 0.55 ? Color.white : tint)
             }
             .frame(height: 120)
-            Text(pot.name).font(.subheadline.weight(.semibold)).lineLimit(1)
+            Text(pot.owner.isEmpty ? pot.name : "\(pot.owner): \(pot.name)").font(.subheadline.weight(.semibold)).lineLimit(1)
             Text(pot.targetFening > 0
                  ? "\(Money.format(fening: pot.balanceFening)) of \(Money.format(fening: pot.targetFening))"
                  : Money.format(fening: pot.balanceFening))

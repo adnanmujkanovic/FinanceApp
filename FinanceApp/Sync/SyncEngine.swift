@@ -114,6 +114,10 @@ final class SyncEngine {
         try await pushTable("categories", ExpenseCategory.self, context, token) { $0.dto(household) }
         try await pushTable("pots", Pot.self, context, token) { $0.dto(household) }
         try await pushTable("family_events", FamilyEvent.self, context, token) { $0.dto(household) }
+        try await pushTable("shopping_items", ShoppingItem.self, context, token) { $0.dto(household) }
+        try await pushTable("family_tasks", FamilyTask.self, context, token) { $0.dto(household) }
+        try await pushTable("meal_entries", MealEntry.self, context, token) { $0.dto(household) }
+        try await pushTable("family_documents", FamilyDocument.self, context, token) { $0.dto(household) }
         try await pushTable("planned_payments", PlannedPayment.self, context, token) { $0.dto(household) }
         try await pushTable("bill_inbox", BillInboxItem.self, context, token) { $0.dto(household) }
         try await pushTable("income_sources", IncomeSource.self, context, token) { $0.dto(household) }
@@ -134,6 +138,8 @@ final class SyncEngine {
         onConflict: String = "id",
         map: (M) -> D
     ) async throws {
+        // A home-display tablet never sends or receives money tables.
+        if HomeMode.enabled && HomeMode.moneyTables.contains(table) { return }
         // Filtered in memory: #Predicate cannot see through the generic SyncFlagged requirement.
         let dirty = try context.fetch(FetchDescriptor<M>()).filter { $0.needsSync }
         guard !dirty.isEmpty else { return }
@@ -172,6 +178,18 @@ final class SyncEngine {
         try await pullTable("family_events", FamilyEventDTO.self, context, token, household,
                             key: { $0.id }, existing: FamilyEvent.self,
                             make: { FamilyEvent($0) }, update: { $0.apply($1) }, stamp: { $0.updatedAt })
+        try await pullTable("shopping_items", ShoppingItemDTO.self, context, token, household,
+                            key: { $0.id }, existing: ShoppingItem.self,
+                            make: { ShoppingItem($0) }, update: { $0.apply($1) }, stamp: { $0.updatedAt })
+        try await pullTable("family_tasks", FamilyTaskDTO.self, context, token, household,
+                            key: { $0.id }, existing: FamilyTask.self,
+                            make: { FamilyTask($0) }, update: { $0.apply($1) }, stamp: { $0.updatedAt })
+        try await pullTable("meal_entries", MealEntryDTO.self, context, token, household,
+                            key: { $0.id }, existing: MealEntry.self,
+                            make: { MealEntry($0) }, update: { $0.apply($1) }, stamp: { $0.updatedAt })
+        try await pullTable("family_documents", FamilyDocumentDTO.self, context, token, household,
+                            key: { $0.id }, existing: FamilyDocument.self,
+                            make: { FamilyDocument($0) }, update: { $0.apply($1) }, stamp: { $0.updatedAt })
         try await pullTable("planned_payments", PlannedPaymentDTO.self, context, token, household,
                             key: { $0.id }, existing: PlannedPayment.self,
                             make: { PlannedPayment($0) }, update: { $0.apply($1) }, stamp: { $0.updatedAt })
@@ -207,6 +225,7 @@ final class SyncEngine {
         update: (M, D) -> Void,
         stamp: (D) -> Date
     ) async throws where D: Identifiable, D.ID == K {
+        if HomeMode.enabled && HomeMode.moneyTables.contains(table) { return }
         let cursor = cursorKey(table, household)
         let since = AppGroup.defaults.string(forKey: cursor)
         let rows: [D] = try await fetchPages(table, since: since, token: token, household: household)
@@ -231,6 +250,7 @@ final class SyncEngine {
     }
 
     private func pullMemory(_ context: ModelContext, _ token: String, _ household: UUID) async throws {
+        if HomeMode.enabled { return }
         let cursor = cursorKey("category_memory", household)
         let since = AppGroup.defaults.string(forKey: cursor)
         let rows: [MemoryDTO] = try await fetchPages("category_memory", since: since, token: token, household: household)

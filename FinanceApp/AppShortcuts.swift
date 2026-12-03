@@ -16,6 +16,46 @@ struct FinanceShortcuts: AppShortcutsProvider {
             systemImageName: "plus.circle"
         )
         AppShortcut(
+            intent: AddShoppingItemIntent(),
+            phrases: [
+                "Add to the shopping list in \(.applicationName)",
+                "Add to shopping list in \(.applicationName)",
+            ],
+            shortTitle: "Shopping list",
+            systemImageName: "cart.badge.plus"
+        )
+        AppShortcut(
+            intent: MyTasksIntent(),
+            phrases: [
+                "What is on my to-do in \(.applicationName)",
+                "Any tasks for me in \(.applicationName)",
+                "What are my tasks in \(.applicationName)",
+            ],
+            shortTitle: "My tasks",
+            systemImageName: "checklist"
+        )
+        AppShortcut(
+            intent: CalendarQueryIntent(),
+            phrases: [
+                "What is on the calendar in \(.applicationName)",
+                "What is on the calendar \(\.$day) in \(.applicationName)",
+            ],
+            shortTitle: "Calendar",
+            systemImageName: "calendar"
+        )
+        AppShortcut(
+            intent: ReadShoppingListIntent(),
+            phrases: ["What is on the shopping list in \(.applicationName)"],
+            shortTitle: "Read shopping list",
+            systemImageName: "cart"
+        )
+        AppShortcut(
+            intent: WhatsForDinnerIntent(),
+            phrases: ["What is for dinner in \(.applicationName)"],
+            shortTitle: "Dinner",
+            systemImageName: "fork.knife"
+        )
+        AppShortcut(
             intent: OpenQuickAddIntent(),
             phrases: ["Open quick add in \(.applicationName)"],
             shortTitle: "Quick add",

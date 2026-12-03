@@ -230,6 +230,7 @@ struct PotEditor: View {
     @State private var name = ""
     @State private var target = 0
     @State private var monthly = 0
+    @State private var owner = ""
     @State private var icon = "target"
     @State private var color = "green"
     @State private var hasDeadline = false
@@ -239,6 +240,7 @@ struct PotEditor: View {
         NavigationStack {
             Form {
                 TextField("Name (e.g. Japan)", text: $name)
+                TextField("For a child? Her name (pocket money)", text: $owner)
                 LabeledContent("Target") { MoneyField(title: "0 KM", fening: $target) }
                 LabeledContent("Monthly contribution") { MoneyField(title: "0 KM", fening: $monthly) }
                 Section("Look") {
@@ -276,7 +278,7 @@ struct PotEditor: View {
             .onAppear {
                 if let pot {
                     name = pot.name; target = pot.targetFening; monthly = pot.monthlyContributionFening
-                    icon = pot.icon; color = pot.color
+                    icon = pot.icon; color = pot.color; owner = pot.owner
                     if let d = pot.deadline { hasDeadline = true; deadline = d }
                 }
             }
@@ -287,11 +289,11 @@ struct PotEditor: View {
         let n = name.trimmingCharacters(in: .whitespaces)
         if let pot {
             pot.name = n; pot.targetFening = target; pot.monthlyContributionFening = monthly
-            pot.icon = icon; pot.color = color; pot.deadline = hasDeadline ? deadline : nil
+            pot.icon = icon; pot.color = color; pot.owner = owner.trimmingCharacters(in: .whitespaces); pot.deadline = hasDeadline ? deadline : nil
             pot.updatedAt = .now; pot.needsSync = true
         } else {
             let p = Pot(name: n, targetFening: target, monthlyContributionFening: monthly)
-            p.icon = icon; p.color = color; p.deadline = hasDeadline ? deadline : nil
+            p.icon = icon; p.color = color; p.owner = owner.trimmingCharacters(in: .whitespaces); p.deadline = hasDeadline ? deadline : nil
             context.insert(p)
         }
         try? context.save()

@@ -16,6 +16,7 @@ struct SettingsView: View {
     @State private var newMemberName = ""
     @State private var nudges = Notifications.nudgesEnabled
     @State private var notificationsDenied = false
+    @State private var confirmHome = false
 
     var body: some View {
         NavigationStack {
@@ -91,6 +92,14 @@ struct SettingsView: View {
                     Text("Nudges fire once when a category passes 80% and 100% of its budget. The lock only covers the app; the lock-screen widget still shows what is left today.")
                 }
 
+                Section {
+                    Button { confirmHome = true } label: {
+                        Label("Use this device as the home display", systemImage: "rectangle.on.rectangle")
+                    }
+                } header: { Text("Home tablet") } footer: {
+                    Text("For a shared tablet: shows the calendar, tasks, shopping and meals, and nothing about money. Sign in on the tablet with the same account, then switch this on there.")
+                }
+
                 Section("Data") {
                     ShareLink(
                         item: CSVFile(text: CSVExport.make(expenses: expenses, categories: categories, accounts: accounts, members: members)),
@@ -111,6 +120,15 @@ struct SettingsView: View {
             }
             .navigationTitle("Settings")
             .readableWidth(720)
+            .confirmationDialog("Use this device as the home display?", isPresented: $confirmHome, titleVisibility: .visible) {
+                Button("Switch to home display", role: .destructive) {
+                    HomeMode.purgeMoney(in: context, household: auth.householdID)
+                    HomeMode.enabled = true
+                }
+                Button("Cancel", role: .cancel) {}
+            } message: {
+                Text("Spending, accounts, bills and loans are removed from this device and stop syncing to it. Leaving the display later needs the device passcode and downloads them again.")
+            }
             .onAppear {
                 // First launch: log as the only seeded member.
                 if currentMemberID.isEmpty, let first = members.first { currentMemberID = first.id.uuidString }

@@ -112,4 +112,86 @@ enum Notifications {
             scheduled += 1
         }
     }
+
+    // MARK: Tasks, documents and the Sunday week plan
+
+    private static func clearPending(prefix: String) async {
+        let center = UNUserNotificationCenter.current()
+        let pending = await center.pendingNotificationRequests()
+        center.removePendingNotificationRequests(withIdentifiers: pending.map(\.identifier).filter { $0.hasPrefix(prefix) })
+    }
+
+    private static func schedule(id: String, at fire: Date, title: String, body: String) async {
+        let content = UNMutableNotificationContent()
+        content.title = title
+        content.body = body
+        content.sound = .default
+        let comps = Calendar.current.dateComponents([.year, .month, .day, .hour, .minute], from: fire)
+        let trigger = UNCalendarNotificationTrigger(dateMatching: comps, repeats: false)
+        try? await UNUserNotificationCenter.current().add(UNNotificationRequest(identifier: id, content: content, trigger: trigger))
+    }
+
+    /// 09:00 on the due day of each open task (the next 20).
+    static func rescheduleTaskReminders(in context: ModelContext, now: Date = .now) async {
+        await clearPending(prefix: "task.")
+        let cal = Calendar.current
+        let all = (try? context.fetch(FetchDescriptor<FamilyTask>(predicate: #Predicate { !$0.deleted && !$0.done }))) ?? []
+        let upcoming = all
+            .compactMap { t -> (FamilyTask, Date)? in
+                guard let due = t.dueAt, let fire = cal.date(bySettingHour: 9, minute: 0, second: 0, of: due), fire > now else { return nil }
+                return (t, fire)
+            }
+            .sorted { $0.1 < $1.1 }
+            .prefix(20)
+        for (t, fire) in upcoming {
+            await schedule(id: "task.\(t.id.uuidString)", at: fire,
+                           title: "Due today: \(t.title)",
+                           body: t.assignee.isEmpty ? "A family task is due." : "\(t.assignee)'s task is due.")
+        }
+    }
+
+    /// 60 and 14 days before each document expires, at 09:00.
+    static func rescheduleDocumentReminders(in context: ModelContext, now: Date = .now) async {
+        await clearPending(prefix: "doc.")
+        let cal = Calendar.current
+        let all = (try? context.fetch(FetchDescriptor<FamilyDocument>(predicate: #Predicate { !$0.deleted }))) ?? []
+        var count = 0
+        for d in all {
+            guard let exp = d.expiresAt else { continue }
+            for days in [60, 14] {
+                guard count < 20,
+                      let day = cal.date(byAdding: .day, value: -days, to: exp),
+                      let fire = cal.date(bySettingHour: 9, minute: 0, second: 0, of: day), fire > now else { continue }
+                let who = d.owner.isEmpty ? "" : " (\(d.owner))"
+                await schedule(id: "doc.\(d.id.uuidString).\(days)", at: fire,
+                               title: "\(d.title)\(who) expires in \(days) days",
+                               body: "Renew it in time. Expiry: \(exp.formatted(date: .abbreviated, time: .omitted)).")
+                count += 1
+            }
+        }
+    }
+
+    /// Sunday 19:00: the coming Monday to Sunday in one line. Rebuilt every time the app opens.
+    static func rescheduleWeekPlan(in context: ModelContext, now: Date = .now) async {
+        await clearPending(prefix: "weekplan")
+        let cal = Calendar.current
+        // The next Sunday 19:00 that is still ahead.
+        guard let sunday = cal.nextDate(after: now, matching: DateComponents(hour: 19, minute: 0, weekday: 1), matchingPolicy: .nextTime),
+              let monday = cal.date(byAdding: .day, value: 1, to: cal.startOfDay(for: sunday)) else { return }
+
+        let plan = WeekPlan.build(
+            from: monday,
+            events: (try? context.fetch(FetchDescriptor<FamilyEvent>())) ?? [],
+            tasks: (try? context.fetch(FetchDescriptor<FamilyTask>())) ?? [],
+            payments: (try? context.fetch(FetchDescriptor<PlannedPayment>(predicate: #Predicate { $0.active }))) ?? [],
+            bills: (try? context.fetch(FetchDescriptor<BillInboxItem>())) ?? [],
+            meals: (try? context.fetch(FetchDescriptor<MealEntry>())) ?? [],
+            budgetLeftFening: WeekPlan.budgetLeft(
+                categories: (try? context.fetch(FetchDescriptor<ExpenseCategory>())) ?? [],
+                expenses: (try? context.fetch(FetchDescriptor<Expense>(predicate: #Predicate { !$0.deleted }))) ?? [],
+                now: now),
+            members: (try? context.fetch(FetchDescriptor<Member>())) ?? []
+        )
+        await schedule(id: "weekplan", at: sunday, title: "Your week ahead", body: plan.summary)
+    }
 }

@@ -169,6 +169,8 @@ final class Pot {
     var icon: String = "target"
     var color: String = "green"
     var deadline: Date?
+    /// A child's name makes this their pocket-money goal; empty means a family goal.
+    var owner: String = ""
 
     init(id: UUID = UUID(), name: String, targetFening: Int = 0, monthlyContributionFening: Int = 0) {
         self.archived = false

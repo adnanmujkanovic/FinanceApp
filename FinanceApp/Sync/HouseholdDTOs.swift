@@ -1,0 +1,109 @@
+import Foundation
+
+struct ShoppingItemDTO: Codable {
+    var id: UUID
+    var householdId: UUID
+    var name: String
+    var quantity: String
+    var bought: Bool
+    var addedBy: String
+    var deleted: Bool
+    var updatedAt: Date
+}
+
+struct FamilyTaskDTO: Codable {
+    var id: UUID
+    var householdId: UUID
+    var title: String
+    var assignee: String
+    var dueAt: Date?
+    var repeatUnit: String
+    var repeatEvery: Int
+    var done: Bool
+    var doneAt: Date?
+    var note: String
+    var deleted: Bool
+    var updatedAt: Date
+}
+
+struct MealEntryDTO: Codable {
+    var id: UUID
+    var householdId: UUID
+    var dayAt: Date
+    var slot: String
+    var meal: String
+    var ingredients: String
+    var deleted: Bool
+    var updatedAt: Date
+}
+
+struct FamilyDocumentDTO: Codable {
+    var id: UUID
+    var householdId: UUID
+    var title: String
+    var kind: String
+    var owner: String
+    var expiresAt: Date?
+    var note: String
+    var hasPhoto: Bool
+    var deleted: Bool
+    var updatedAt: Date
+}
+
+extension ShoppingItem {
+    func dto(_ household: UUID) -> ShoppingItemDTO {
+        ShoppingItemDTO(id: id, householdId: household, name: name, quantity: quantity, bought: bought,
+                        addedBy: addedBy, deleted: deleted, updatedAt: updatedAt)
+    }
+    func apply(_ d: ShoppingItemDTO) {
+        name = d.name; quantity = d.quantity; bought = d.bought; addedBy = d.addedBy
+        deleted = d.deleted; updatedAt = d.updatedAt; needsSync = false
+    }
+    convenience init(_ d: ShoppingItemDTO) { self.init(id: d.id, name: d.name); apply(d) }
+}
+
+extension FamilyTask {
+    func dto(_ household: UUID) -> FamilyTaskDTO {
+        FamilyTaskDTO(id: id, householdId: household, title: title, assignee: assignee, dueAt: dueAt,
+                      repeatUnit: repeatUnit, repeatEvery: repeatEvery, done: done, doneAt: doneAt, note: note,
+                      deleted: deleted, updatedAt: updatedAt)
+    }
+    func apply(_ d: FamilyTaskDTO) {
+        title = d.title; assignee = d.assignee; dueAt = d.dueAt; repeatUnit = d.repeatUnit; repeatEvery = d.repeatEvery
+        done = d.done; doneAt = d.doneAt; note = d.note; deleted = d.deleted; updatedAt = d.updatedAt; needsSync = false
+    }
+    convenience init(_ d: FamilyTaskDTO) { self.init(id: d.id, title: d.title); apply(d) }
+}
+
+extension MealEntry {
+    func dto(_ household: UUID) -> MealEntryDTO {
+        MealEntryDTO(id: id, householdId: household, dayAt: dayAt, slot: slot, meal: meal,
+                     ingredients: ingredients, deleted: deleted, updatedAt: updatedAt)
+    }
+    func apply(_ d: MealEntryDTO) {
+        dayAt = d.dayAt; slot = d.slot; meal = d.meal; ingredients = d.ingredients
+        deleted = d.deleted; updatedAt = d.updatedAt; needsSync = false
+    }
+    convenience init(_ d: MealEntryDTO) { self.init(id: d.id, dayAt: d.dayAt, slot: d.slot, meal: d.meal); apply(d) }
+}
+
+extension FamilyDocument {
+    func dto(_ household: UUID) -> FamilyDocumentDTO {
+        FamilyDocumentDTO(id: id, householdId: household, title: title, kind: kind, owner: owner, expiresAt: expiresAt,
+                          note: note, hasPhoto: hasPhoto, deleted: deleted, updatedAt: updatedAt)
+    }
+    func apply(_ d: FamilyDocumentDTO) {
+        title = d.title; kind = d.kind; owner = d.owner; expiresAt = d.expiresAt; note = d.note
+        hasPhoto = d.hasPhoto; deleted = d.deleted; updatedAt = d.updatedAt; needsSync = false
+    }
+    convenience init(_ d: FamilyDocumentDTO) { self.init(id: d.id, title: d.title, kind: d.kind); apply(d) }
+}
+
+extension ShoppingItem: SyncFlagged {}
+extension FamilyTask: SyncFlagged {}
+extension MealEntry: SyncFlagged {}
+extension FamilyDocument: SyncFlagged {}
+extension ShoppingItemDTO: Identifiable {}
+extension FamilyTaskDTO: Identifiable {}
+extension MealEntryDTO: Identifiable {}
+extension FamilyDocumentDTO: Identifiable {}

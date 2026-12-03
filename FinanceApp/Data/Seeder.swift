@@ -26,6 +26,7 @@ enum Seeder {
     ]
 
     static func seedIfNeeded(in context: ModelContext) {
+        guard !HomeMode.enabled else { return }
         let count = (try? context.fetchCount(FetchDescriptor<ExpenseCategory>())) ?? 0
         guard count == 0 else { return }
 

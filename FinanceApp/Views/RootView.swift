@@ -78,15 +78,20 @@ struct RootView: View {
     @Environment(AppLock.self) private var lock
 
     @AppStorage("onboarded", store: AppGroup.defaults) private var onboarded = false
+    @AppStorage(HomeMode.key, store: AppGroup.defaults) private var homeMode = false
 
     @State private var tab: AppTab = .today
     @State private var quickAdd: QuickAddPrefill?
 
     var body: some View {
         ZStack {
-            layout
-                .environment(\.openQuickAdd, OpenQuickAdd { quickAdd = $0 })
-                .overlay(alignment: .top) { toastOverlay }
+            if homeMode {
+                HomeDisplayView()
+            } else {
+                layout
+                    .environment(\.openQuickAdd, OpenQuickAdd { quickAdd = $0 })
+                    .overlay(alignment: .top) { toastOverlay }
+            }
 
             if lock.isLocked { LockScreen(lock: lock).transition(.opacity) }
         }
@@ -113,9 +118,14 @@ struct RootView: View {
                     quickAdd = QuickAddPrefill(item: "")
                 }
                 sync.requestSync()
-                Notifications.evaluateNudges(in: context)
-                Task { await Notifications.rescheduleBillReminders(in: context) }
+                if !homeMode { Notifications.evaluateNudges(in: context) }
+                if !homeMode { Task { await Notifications.rescheduleBillReminders(in: context) } }
                 Task { await Notifications.rescheduleEventReminders(in: context) }
+                Task {
+                    await Notifications.rescheduleTaskReminders(in: context)
+                    await Notifications.rescheduleDocumentReminders(in: context)
+                    await Notifications.rescheduleWeekPlan(in: context)
+                }
             case .background:
                 lock.lockIfNeeded()
             default:
@@ -123,6 +133,8 @@ struct RootView: View {
             }
         }
         .animation(.easeInOut(duration: 0.2), value: lock.isLocked)
+        // Leaving home display: the money tables download again from the start.
+        .onChange(of: homeMode) { _, on in if !on { sync.requestSync() } }
     }
 
     @ViewBuilder

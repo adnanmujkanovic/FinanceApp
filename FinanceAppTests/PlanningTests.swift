@@ -493,3 +493,69 @@ final class EventStyleTests: XCTestCase {
         XCTAssertEqual(e.kidNames, ["Ema", "Lana"])
     }
 }
+
+final class BriefingTests: XCTestCase {
+    func testTasksForOnePersonTodayAndOverdue() {
+        let now = date(2026, 12, 3)
+        let overdue = FamilyTask(title: "Pay kindergarten")
+        overdue.assignee = "Adnan"
+        overdue.dueAt = date(2026, 12, 1)
+        let today = FamilyTask(title: "Call dentist")
+        today.assignee = "Adnan"
+        today.dueAt = date(2026, 12, 3, 9)
+        let other = FamilyTask(title: "Tidy room")
+        other.assignee = "Ema"
+        other.dueAt = date(2026, 12, 3)
+        let later = FamilyTask(title: "Renew insurance")
+        later.assignee = "Adnan"
+        later.dueAt = date(2026, 12, 20)
+
+        let text = Briefing.tasks(person: "adnan", tasks: [overdue, today, other, later], now: now)
+        XCTAssertTrue(text.contains("2 things"))
+        XCTAssertTrue(text.contains("Pay kindergarten, overdue"))
+        XCTAssertTrue(text.contains("Call dentist"))
+        XCTAssertFalse(text.contains("Tidy room"))
+        XCTAssertFalse(text.contains("Renew insurance"))
+    }
+
+    func testEmptyTasksAndCalendar() {
+        XCTAssertTrue(Briefing.tasks(person: "Adnan", tasks: [], now: date(2026, 12, 3)).hasPrefix("Nothing is due today"))
+        XCTAssertEqual(Briefing.calendar(dayOffset: 0, events: [], members: [], now: date(2026, 12, 3)), "Today the calendar is empty.")
+    }
+
+    func testCalendarReadsKidAndTime() {
+        let e = FamilyEvent(title: "Volleyball", startsAt: date(2026, 12, 3, 17))
+        e.kidNames = ["Ema"]
+        let text = Briefing.calendar(dayOffset: 0, events: [e], members: [], now: date(2026, 12, 3, 8))
+        XCTAssertTrue(text.contains("Volleyball for Ema"))
+        XCTAssertTrue(text.hasPrefix("Today you have 1 thing"))
+    }
+
+    func testShoppingAndMeals() {
+        XCTAssertEqual(Briefing.shopping([]), "The shopping list is empty.")
+        let milk = ShoppingItem(name: "Milk")
+        let bread = ShoppingItem(name: "Bread")
+        XCTAssertEqual(Briefing.shopping([milk, bread]), "2 things to buy: Milk and Bread.")
+        let dinner = MealEntry(dayAt: date(2026, 12, 3, 0), slot: "dinner", meal: "Pasta")
+        XCTAssertEqual(Briefing.meals(meals: [dinner], now: date(2026, 12, 3)), "Dinner today is Pasta.")
+    }
+}
+
+@MainActor
+final class TaskRepeatTests: XCTestCase {
+    func testRepeatMovesToTheNextFutureDate() {
+        let t = FamilyTask(title: "Tire swap")
+        t.dueAt = date(2026, 4, 1)
+        t.repeatUnit = "month"
+        t.repeatEvery = 6
+        HouseholdStore.complete(t, now: date(2026, 4, 2))
+        XCTAssertFalse(t.done)
+        XCTAssertEqual(t.dueAt, date(2026, 10, 1))
+    }
+
+    func testPlainTaskIsDone() {
+        let t = FamilyTask(title: "Sign form")
+        HouseholdStore.complete(t)
+        XCTAssertTrue(t.done)
+    }
+}

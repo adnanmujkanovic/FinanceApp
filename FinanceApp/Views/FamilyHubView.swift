@@ -7,6 +7,23 @@ struct FamilyHubView: View {
     @Query(filter: #Predicate<Pot> { !$0.archived }, sort: \Pot.name) private var pots: [Pot]
     @Query(filter: #Predicate<FamilyEvent> { !$0.deleted }, sort: \FamilyEvent.startsAt) private var events: [FamilyEvent]
     @Query(sort: \Member.name) private var members: [Member]
+    @Query(filter: #Predicate<ShoppingItem> { !$0.deleted && !$0.bought }) private var toBuy: [ShoppingItem]
+    @Query(filter: #Predicate<FamilyTask> { !$0.deleted && !$0.done }) private var openTasks: [FamilyTask]
+    @Query(filter: #Predicate<FamilyDocument> { !$0.deleted }) private var docs: [FamilyDocument]
+
+    private var overdueCount: Int {
+        let today = Calendar.current.startOfDay(for: .now)
+        return openTasks.filter { ($0.dueAt ?? .distantFuture) < today }.count
+    }
+
+    private var expiringDocs: Int {
+        docs.filter {
+            switch ExpiryState.of($0.expiresAt) {
+            case .soon, .expired: true
+            default: false
+            }
+        }.count
+    }
 
     private var upcoming: [FamilyEvent] {
         let start = Calendar.current.startOfDay(for: .now)
@@ -17,6 +34,17 @@ struct FamilyHubView: View {
         NavigationStack {
             ScrollView {
                 VStack(alignment: .leading, spacing: 16) {
+                    LazyVGrid(columns: [GridItem(.flexible(), spacing: 12), GridItem(.flexible(), spacing: 12)], spacing: 12) {
+                        tile("Shopping", icon: "cart.fill", tint: .orange,
+                             detail: toBuy.isEmpty ? "Nothing to buy" : "\(toBuy.count) to buy") { ShoppingListView() }
+                        tile("Tasks", icon: "checklist", tint: .blue,
+                             detail: overdueCount > 0 ? "\(overdueCount) overdue" : "\(openTasks.count) open") { FamilyTasksView() }
+                        tile("Week", icon: "calendar.day.timeline.left", tint: .purple, detail: "Next 7 days") { WeekPlanView() }
+                        tile("Meals", icon: "fork.knife", tint: .green, detail: "Lunch and dinner") { MealPlanView() }
+                        tile("Documents", icon: "folder.fill", tint: .teal,
+                             detail: expiringDocs > 0 ? "\(expiringDocs) need attention" : "\(docs.count) saved") { DocumentsView() }
+                    }
+
                     NavigationLink { GoalsView() } label: {
                         VStack(alignment: .leading, spacing: 12) {
                             hubTitle("Goals", icon: "target", tint: .green)
@@ -81,5 +109,20 @@ struct FamilyHubView: View {
             Spacer()
             Image(systemName: "chevron.right").font(.caption).foregroundStyle(.secondary)
         }
+    }
+
+    private func tile<Destination: View>(_ title: String, icon: String, tint: Color, detail: String,
+                                         @ViewBuilder destination: () -> Destination) -> some View {
+        NavigationLink {
+            destination()
+        } label: {
+            VStack(alignment: .leading, spacing: 6) {
+                Image(systemName: icon).font(.title2).foregroundStyle(tint)
+                Text(title).font(.headline)
+                Text(detail).font(.caption).foregroundStyle(.secondary).lineLimit(1)
+            }
+            .card()
+        }
+        .buttonStyle(.plain)
     }
 }

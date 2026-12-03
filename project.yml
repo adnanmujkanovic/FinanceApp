@@ -42,6 +42,7 @@ targets:
         SupabaseHost: $(SUPABASE_HOST)
         SupabaseAnonKey: $(SUPABASE_ANON_KEY)
         NSCalendarsFullAccessUsageDescription: Show the calendars you choose (for example the family Google calendar) next to your family events.
+        NSCameraUsageDescription: Take a photo of a document, such as a passport or a warranty, to keep it with the family papers.
         NSFaceIDUsageDescription: Unlock your household expenses with Face ID.
         UISupportedInterfaceOrientations:
           - UIInterfaceOrientationPortrait

@@ -1,0 +1,113 @@
+import Foundation
+import SwiftData
+
+/// Something to buy. Shared by both phones; "bought" items stay visible (struck out) until cleared.
+@Model
+final class ShoppingItem {
+    @Attribute(.unique) var id: UUID
+    var name: String
+    var quantity: String
+    var bought: Bool
+    var addedBy: String
+    var deleted: Bool
+    var updatedAt: Date
+    var needsSync: Bool
+
+    init(id: UUID = UUID(), name: String, quantity: String = "", addedBy: String = "") {
+        self.id = id
+        self.name = name
+        self.quantity = quantity
+        self.bought = false
+        self.addedBy = addedBy
+        self.deleted = false
+        self.updatedAt = .now
+        self.needsSync = true
+    }
+}
+
+/// A to-do or chore with an owner (a parent's or a child's name), a due date and optional repeat.
+@Model
+final class FamilyTask {
+    @Attribute(.unique) var id: UUID
+    var title: String
+    var assignee: String
+    var dueAt: Date?
+    var repeatUnit: String      // "" | day | week | month | year
+    var repeatEvery: Int
+    var done: Bool
+    var doneAt: Date?
+    var note: String
+    var deleted: Bool
+    var updatedAt: Date
+    var needsSync: Bool
+
+    init(id: UUID = UUID(), title: String) {
+        self.id = id
+        self.title = title
+        self.assignee = ""
+        self.repeatUnit = ""
+        self.repeatEvery = 1
+        self.done = false
+        self.note = ""
+        self.deleted = false
+        self.updatedAt = .now
+        self.needsSync = true
+    }
+
+    var repeats: Bool { !repeatUnit.isEmpty }
+}
+
+/// What is for lunch or dinner on one day.
+@Model
+final class MealEntry {
+    @Attribute(.unique) var id: UUID
+    var dayAt: Date             // start of the day
+    var slot: String            // lunch | dinner
+    var meal: String
+    var ingredients: String     // comma separated
+    var deleted: Bool
+    var updatedAt: Date
+    var needsSync: Bool
+
+    init(id: UUID = UUID(), dayAt: Date, slot: String = "dinner", meal: String) {
+        self.id = id
+        self.dayAt = dayAt
+        self.slot = slot
+        self.meal = meal
+        self.ingredients = ""
+        self.deleted = false
+        self.updatedAt = .now
+        self.needsSync = true
+    }
+
+    var ingredientList: [String] {
+        ingredients.split(separator: ",").map { $0.trimmingCharacters(in: .whitespaces) }.filter { !$0.isEmpty }
+    }
+}
+
+/// Passport, insurance, warranty, school paper. The photo itself lives in Supabase Storage (private bucket).
+@Model
+final class FamilyDocument {
+    @Attribute(.unique) var id: UUID
+    var title: String
+    var kind: String            // passport | insurance | warranty | school | health | car | other
+    var owner: String
+    var expiresAt: Date?
+    var note: String
+    var hasPhoto: Bool
+    var deleted: Bool
+    var updatedAt: Date
+    var needsSync: Bool
+
+    init(id: UUID = UUID(), title: String, kind: String = "other") {
+        self.id = id
+        self.title = title
+        self.kind = kind
+        self.owner = ""
+        self.note = ""
+        self.hasPhoto = false
+        self.deleted = false
+        self.updatedAt = .now
+        self.needsSync = true
+    }
+}

@@ -87,6 +87,10 @@ extension SyncEngine {
         for p in (try? context.fetch(FetchDescriptor<Pot>())) ?? [] { context.delete(p) }
         for p in (try? context.fetch(FetchDescriptor<PlannedPayment>())) ?? [] { context.delete(p) }
         for e in (try? context.fetch(FetchDescriptor<FamilyEvent>())) ?? [] { context.delete(e) }
+        for x in (try? context.fetch(FetchDescriptor<ShoppingItem>())) ?? [] { context.delete(x) }
+        for x in (try? context.fetch(FetchDescriptor<FamilyTask>())) ?? [] { context.delete(x) }
+        for x in (try? context.fetch(FetchDescriptor<MealEntry>())) ?? [] { context.delete(x) }
+        for x in (try? context.fetch(FetchDescriptor<FamilyDocument>())) ?? [] { context.delete(x) }
         try? context.save()
         // The old cursors point at a different household's rows; start the pull from scratch.
         for key in AppGroup.defaults.dictionaryRepresentation().keys where key.hasPrefix("pull.") {
