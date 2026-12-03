@@ -299,11 +299,12 @@ struct IncomeDTO: Codable {
     var accountId: UUID?
     var memberId: UUID?
     var note: String
+    var oneOff: Bool
     var deleted: Bool
     var updatedAt: Date
 
     enum CodingKeys: String, CodingKey {
-        case id, householdId, receivedAt, source, amountFening, accountId, memberId, note, deleted, updatedAt
+        case id, householdId, receivedAt, source, amountFening, accountId, memberId, note, oneOff, deleted, updatedAt
     }
 
     func encode(to encoder: Encoder) throws {
@@ -312,7 +313,8 @@ struct IncomeDTO: Codable {
         try c.encode(receivedAt, forKey: .receivedAt); try c.encode(source, forKey: .source)
         try c.encode(amountFening, forKey: .amountFening)
         try c.encode(accountId, forKey: .accountId); try c.encode(memberId, forKey: .memberId)
-        try c.encode(note, forKey: .note); try c.encode(deleted, forKey: .deleted)
+        try c.encode(note, forKey: .note); try c.encode(oneOff, forKey: .oneOff)
+        try c.encode(deleted, forKey: .deleted)
         try c.encode(updatedAt, forKey: .updatedAt)
     }
 }
@@ -320,12 +322,12 @@ struct IncomeDTO: Codable {
 extension Income {
     func dto(_ household: UUID) -> IncomeDTO {
         IncomeDTO(id: id, householdId: household, receivedAt: receivedAt, source: source, amountFening: amountFening,
-                  accountId: accountID, memberId: memberID, note: note, deleted: deleted, updatedAt: updatedAt)
+                  accountId: accountID, memberId: memberID, note: note, oneOff: oneOff, deleted: deleted, updatedAt: updatedAt)
     }
 
     func apply(_ d: IncomeDTO) {
         receivedAt = d.receivedAt; source = d.source; amountFening = d.amountFening
-        accountID = d.accountId; memberID = d.memberId; note = d.note
+        accountID = d.accountId; memberID = d.memberId; note = d.note; oneOff = d.oneOff
         deleted = d.deleted; updatedAt = d.updatedAt; needsSync = false
     }
 

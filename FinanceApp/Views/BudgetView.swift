@@ -443,11 +443,26 @@ struct IncomeEditor: View {
     @State private var accountID: UUID?
     @State private var memberID: UUID?
     @State private var note = ""
+    @State private var oneOff = false
 
     var body: some View {
         NavigationStack {
             Form {
                 Section {
+                    Picker("Kind", selection: $oneOff) {
+                        Text("Regular (every month)").tag(false)
+                        Text("One-time").tag(true)
+                    }
+                    .pickerStyle(.segmented)
+                    if oneOff {
+                        ScrollView(.horizontal, showsIndicators: false) {
+                            HStack {
+                                ForEach(["Bonus", "Profit share", "Gift", "Refund", "Sale"], id: \.self) { name in
+                                    Button(name) { source = name }.buttonStyle(.bordered)
+                                }
+                            }
+                        }
+                    }
                     TextField("Source (e.g. Salary)", text: $source)
                     LabeledContent("Amount") { MoneyField(title: "0 KM", fening: $amount) }
                     DatePicker("Received", selection: $date, displayedComponents: .date)
@@ -477,7 +492,7 @@ struct IncomeEditor: View {
             }
             .onAppear {
                 if let i = income {
-                    source = i.source; amount = i.amountFening; date = i.receivedAt
+                    source = i.source; amount = i.amountFening; date = i.receivedAt; oneOff = i.oneOff
                     accountID = i.accountID; memberID = i.memberID; note = i.note
                 } else {
                     accountID = UUID(uuidString: lastAccountID) ?? accounts.first?.id
@@ -491,11 +506,13 @@ struct IncomeEditor: View {
         let s = source.trimmingCharacters(in: .whitespaces)
         if let i = income {
             i.source = s; i.amountFening = amount; i.receivedAt = date
-            i.accountID = accountID; i.memberID = memberID; i.note = note
+            i.accountID = accountID; i.memberID = memberID; i.note = note; i.oneOff = oneOff
             i.updatedAt = .now; i.needsSync = true
         } else {
-            context.insert(Income(receivedAt: date, source: s, amountFening: amount,
-                                  accountID: accountID, memberID: memberID, note: note))
+            let created = Income(receivedAt: date, source: s, amountFening: amount,
+                                 accountID: accountID, memberID: memberID, note: note)
+            created.oneOff = oneOff
+            context.insert(created)
         }
         try? context.save()
         Haptics.success()

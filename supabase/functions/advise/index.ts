@@ -53,6 +53,7 @@ Deno.serve(async (req) => {
     `Write a short, concrete review in plain language. Rules:\n` +
     `- Use only numbers in the data. Do not invent balances, rates or income. If something is missing, say what is missing.\n` +
     `- Loans flagged paid_from_salary_before_it_arrives are deducted by the employer before the salary reaches the account. The salary in the data is already net of them: never subtract those instalments from income again, and never list them as money the household still has to find. Still use their balance and rate when judging early repayment.\n` +
+    `- Income marked one_off (bonus, profit share, gift) is not regular income. Base the monthly split only on regular_income_km and expected_income. For recent one-off money, say what to do with it: first any high-interest card debt, then the emergency fund and savings goals, and only a small part for spending.\n` +
     `- Credit cards and loans: say which to repay first and why (highest interest first; if the rate is unknown say so and ask for it), and how much per month is realistic.\n` +
     `- Large one-off bank movements (loan inflows, transfers to family, business money) may distort the totals; mention the doubt rather than treating them as normal spending.\n` +
     `- Warn about categories over budget or rising month on month, and bills due soon.\n` +

@@ -307,6 +307,7 @@ final class Income {
     var accountID: UUID?
     var memberID: UUID?
     var note: String
+    var oneOff: Bool = false        // bonus, profit share, gift: not part of the regular monthly income
     var deleted: Bool
     var updatedAt: Date
     var needsSync: Bool
