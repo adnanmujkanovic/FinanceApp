@@ -85,6 +85,7 @@ final class SyncEngine {
             runAgain = false
             let context = ModelContext(container)
             context.autosaveEnabled = false
+            resetCursorsIfStoreWasWiped(household: household, context: context)
             do {
                 try await push(household: household, context: context)
                 try await pull(household: household, context: context)
@@ -160,6 +161,19 @@ final class SyncEngine {
     }
 
     // MARK: Pull
+
+    /// After a reinstall the pull bookmarks can survive (shared App Group storage) while the local database is
+    /// empty, so only brand-new rows would be downloaded. An empty store means: download everything again.
+    private func resetCursorsIfStoreWasWiped(household: UUID, context: ModelContext) {
+        guard !HomeMode.enabled else { return }
+        let expenses = (try? context.fetchCount(FetchDescriptor<Expense>())) ?? 0
+        let accounts = (try? context.fetchCount(FetchDescriptor<Account>())) ?? 0
+        let events = (try? context.fetchCount(FetchDescriptor<FamilyEvent>())) ?? 0
+        guard expenses == 0, accounts == 0, events == 0 else { return }
+        for key in AppGroup.defaults.dictionaryRepresentation().keys where key.hasPrefix("pull.") {
+            AppGroup.defaults.removeObject(forKey: key)
+        }
+    }
 
     private func pull(household: UUID, context: ModelContext) async throws {
         let token = try await auth.validAccessToken()
