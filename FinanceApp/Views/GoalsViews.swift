@@ -103,6 +103,8 @@ struct GoalsView: View {
                     }
                 }
 
+                EmergencyFundCard()
+
                 if !creditAccounts.isEmpty || !loans.isEmpty {
                     VStack(alignment: .leading, spacing: 12) {
                         Text("Debts and credit").font(.headline)

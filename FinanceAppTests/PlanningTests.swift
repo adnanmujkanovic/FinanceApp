@@ -605,3 +605,31 @@ final class StarterTaskTests: XCTestCase {
         XCTAssertEqual(s.firstDue(now: date(2026, 2, 1)), date(2026, 4, 1))
     }
 }
+
+final class DecisionTests: XCTestCase {
+    func testRepayingSkipsInterestAndEndsSooner() {
+        let r = RepayVsInvest.compare(balance: 1_000_000, aprPercent: 4, payment: 100_000, lumpSum: 200_000, expectedReturnPercent: 0)
+        XCTAssertNotNil(r)
+        XCTAssertGreaterThan(r!.interestSavedFening, 0)
+        XCTAssertGreaterThan(r!.monthsSaved, 0)
+        XCTAssertEqual(r!.investedGainFening, 0)
+        XCTAssertTrue(r!.repayingWins)
+    }
+
+    func testHighReturnCanBeatALowRateLoan() {
+        let r = RepayVsInvest.compare(balance: 1_000_000, aprPercent: 1, payment: 50_000, lumpSum: 200_000, expectedReturnPercent: 10)
+        XCTAssertEqual(r?.repayingWins, false)
+    }
+
+    func testLumpSumLargerThanBalanceIsRejected() {
+        XCTAssertNil(RepayVsInvest.compare(balance: 100, aprPercent: 4, payment: 50, lumpSum: 500, expectedReturnPercent: 5))
+    }
+
+    func testConcentrationWarning() {
+        let s = PortfolioMath.slices([("NVDA", 50_000), ("MSFT", 5_000), ("VRT", 5_000)])
+        XCTAssertEqual(s.first?.symbol, "NVDA")
+        XCTAssertNotNil(PortfolioMath.concentrationNote(s))
+        let even = PortfolioMath.slices([("A", 100), ("B", 100), ("C", 100), ("D", 100)])
+        XCTAssertNil(PortfolioMath.concentrationNote(even))
+    }
+}

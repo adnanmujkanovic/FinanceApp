@@ -14,6 +14,7 @@ final class InvestmentsService {
         let name: String
         let units: Double
         let costEurCents: Int
+        let valueEurCents: Int?
         let asOf: String
     }
 

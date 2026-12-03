@@ -43,6 +43,8 @@ struct InvestmentsView: View {
                     }
                 } header: { Text("Summary") }
 
+                AllocationSection(positions: investments.positions)
+
                 Section {
                     ForEach(investments.positions) { p in
                         HStack(alignment: .firstTextBaseline) {
