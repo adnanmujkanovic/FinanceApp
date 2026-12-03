@@ -4,7 +4,14 @@ import WidgetKit
 
 enum AppGroup {
     /// Shared with the widget extension (week 2). Must match the entitlement in project.yml.
-    static let identifier = "group.com.example.financeapp"
+    /// Comes from the `AppGroupID` Info.plist key (built from BUNDLE_PREFIX in Config/Local.xcconfig), so the app,
+    /// the widgets and the entitlement always agree. The fallback only matters for tests.
+    static let identifier: String = {
+        if let id = Bundle.main.object(forInfoDictionaryKey: "AppGroupID") as? String, !id.isEmpty, !id.hasPrefix("$(") {
+            return id
+        }
+        return "group.com.example.financeapp"
+    }()
 
     /// Defaults shared by the app, widgets and intents (standard defaults are per process).
     static let defaults = UserDefaults(suiteName: identifier) ?? .standard

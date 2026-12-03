@@ -118,7 +118,7 @@ enum SyncCoding {
 // MARK: - Keychain and nonce
 
 enum Keychain {
-    private static let service = "com.example.financeapp"
+    private static let service = Bundle.main.bundleIdentifier ?? "financeapp"
 
     static func set(_ value: String, for key: String) {
         let base: [String: Any] = [

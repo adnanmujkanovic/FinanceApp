@@ -58,16 +58,21 @@ Never put the service-role key here.
 
 ## 5. Build and install
 
-```sh
-brew install xcodegen
-xcodegen generate
-open FinanceApp.xcodeproj
-```
+1. Edit `Config/Local.xcconfig` (the only file you change):
+   - `DEVELOPMENT_TEAM`: your Team ID from developer.apple.com/account → Membership details.
+   - `BUNDLE_PREFIX`: your own reverse-domain prefix, for example `com.yourname` (not `com.example`). The app, widgets,
+     tests and App Group ids are all built from it, so nothing else needs editing.
+2. `xcodegen generate`, then open `FinanceApp.xcodeproj`.
+3. Xcode → Settings → Accounts: sign in with the Apple ID of the developer account.
+4. In each of the three targets, Signing & Capabilities should now show your team with no red errors. Xcode registers the
+   app ids, the App Group and Sign in with Apple for you.
+5. Supabase → Authentication → Providers → Apple: enable it and put the **app's bundle id** (`<prefix>.financeapp`) in
+   the client IDs.
+6. Plug in the iPhone, enable Developer Mode on it (Settings → Privacy & Security), choose it as the run destination, press ⌘R.
+   First time only: on the phone, Settings → General → VPN & Device Management → trust your developer certificate.
+7. For the family: Product → Archive → Distribute → App Store Connect, then add your wife as an internal tester in TestFlight.
 
-Before the first run, in `project.yml` and `Shared/Data/ExpenseStore.swift` replace `com.example` and
-`group.com.example.financeapp` with your own ids (the App Group must match in both places), pick your
-signing team, then run on a device. Widgets, the Control and Sign in with Apple need a real device.
-For the family: Product → Archive → upload to TestFlight (Apple Developer account, 99 USD a year).
+For a free Apple ID (simulator only) delete the two `applesignin` lines in `project.yml`; personal teams cannot sign them.
 
 ## 6. First run
 

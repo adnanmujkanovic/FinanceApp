@@ -26,13 +26,15 @@ targets:
       - target: FinanceWidgets
     settings:
       base:
-        PRODUCT_BUNDLE_IDENTIFIER: com.example.financeapp
+        PRODUCT_BUNDLE_IDENTIFIER: $(BUNDLE_PREFIX).financeapp
         TARGETED_DEVICE_FAMILY: "1,2"
+        CODE_SIGN_STYLE: Automatic
     info:
       path: FinanceApp/Info.plist
       properties:
         CFBundleDisplayName: Finance
         UILaunchScreen: {}
+        AppGroupID: group.$(BUNDLE_PREFIX).financeapp
         SupabaseHost: $(SUPABASE_HOST)
         SupabaseAnonKey: $(SUPABASE_ANON_KEY)
         NSFaceIDUsageDescription: Unlock your household expenses with Face ID.
@@ -46,18 +48,16 @@ targets:
         UIApplicationSceneManifest:
           UIApplicationSupportsMultipleScenes: false
         CFBundleURLTypes:
-          - CFBundleURLName: com.example.financeapp
+          - CFBundleURLName: $(PRODUCT_BUNDLE_IDENTIFIER)
             CFBundleURLSchemes: [financeapp]
     entitlements:
       path: FinanceApp/FinanceApp.entitlements
       properties:
         com.apple.security.application-groups:
-          - group.com.example.financeapp
-        # Sign in with Apple needs the paid Apple Developer account. Personal (free) teams cannot sign it, so it is
-        # left out for now. Once the paid account is active, add these two lines back under `properties:` and re-run
-        # `xcodegen generate`:
-        #   com.apple.developer.applesignin:
-        #     - Default
+          - group.$(BUNDLE_PREFIX).financeapp
+        # Needs the paid Apple Developer account. For a free Apple ID build, delete these two lines.
+        com.apple.developer.applesignin:
+          - Default
 
   FinanceWidgets:
     type: app-extension
@@ -67,20 +67,22 @@ targets:
       - path: Shared
     settings:
       base:
-        PRODUCT_BUNDLE_IDENTIFIER: com.example.financeapp.widgets
+        PRODUCT_BUNDLE_IDENTIFIER: $(BUNDLE_PREFIX).financeapp.widgets
         TARGETED_DEVICE_FAMILY: "1,2"
+        CODE_SIGN_STYLE: Automatic
         SKIP_INSTALL: YES
     info:
       path: FinanceWidgets/Info.plist
       properties:
         CFBundleDisplayName: Finance Widgets
+        AppGroupID: group.$(BUNDLE_PREFIX).financeapp
         NSExtension:
           NSExtensionPointIdentifier: com.apple.widgetkit-extension
     entitlements:
       path: FinanceWidgets/FinanceWidgets.entitlements
       properties:
         com.apple.security.application-groups:
-          - group.com.example.financeapp
+          - group.$(BUNDLE_PREFIX).financeapp
 
   FinanceAppTests:
     type: bundle.unit-test
@@ -91,5 +93,5 @@ targets:
       - target: FinanceApp
     settings:
       base:
-        PRODUCT_BUNDLE_IDENTIFIER: com.example.financeapp.tests
+        PRODUCT_BUNDLE_IDENTIFIER: $(BUNDLE_PREFIX).financeapp.tests
         GENERATE_INFOPLIST_FILE: YES
