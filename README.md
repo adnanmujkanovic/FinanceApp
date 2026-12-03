@@ -25,6 +25,7 @@ Details, competitor comparison and known gaps: [docs/REVIEW.md](docs/REVIEW.md).
   Function (the app never holds the API key). Low confidence shows "Check"; tap to accept.
 - **Month:** spent vs budget per category and group (Needs / Wants / Savings), left per day, daily chart, change vs last
   month, account balances with BBI overdraft usage.
+- **Family hub:** a Family tab with savings **goals** (each opens a tile that fills with colour as you save, with deadline and monthly amount needed; credit cards and loans use the same bars), a shared **calendar** (trips, kids' activities, who takes them and who is going) and the **AI advisor** (Claude reviews accounts, cards, loans, spending and goals and suggests a repayment order and a monthly split; suggestions, not financial advice). The advisor runs in the `advise` Edge Function (migration 0012 and 0013, same `ANTHROPIC_API_KEY` as `categorize`).
 - **Budget:** category budgets, savings pots with funding, planned payments (rent, utilities, phone) with reminders and "Mark paid".
 - **Entries:** search by item, category, label or amount; filters; bulk re-categorize; swipe edit/delete; recently deleted; CSV export.
 - **Household:** Sign in with Apple, invite code for the partner, last-write-wins sync per row. Each entry shows who logged it, Entries can filter by person, and Month has a "Who spent what" split.
@@ -46,7 +47,7 @@ FinanceApp/                  App target
   Views/  Sync/  Services/  Data/Seeder.swift  AppShortcuts.swift
 FinanceWidgets/              Widget extension: home, lock screen, Control
 FinanceAppTests/             Unit tests (written, not yet run)
-supabase/migrations/         0001 schema, 0002 sync + planning, 0003 income, 0004 loans + cards + income sources, 0005 bill inbox, 0006 bank statement import, 0007 payment orders, 0008 card payments, 0009 catch-up, 0010 investments, 0011 order threshold + decline retries
+supabase/migrations/         0001 schema, 0002 sync + planning, 0003 income, 0004 loans + cards + income sources, 0005 bill inbox, 0006 bank statement import, 0007 payment orders, 0008 card payments, 0009 catch-up, 0010 investments, 0011 order threshold + decline retries, 0012 family hub (goals look, calendar, advice), 0013 advisor snapshot
 supabase/functions/categorize/
 supabase/tests/              Postgres behaviour tests
 scripts/mirror_csv.py        Database -> expenses/expenses.csv

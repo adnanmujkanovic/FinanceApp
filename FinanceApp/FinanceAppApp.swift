@@ -8,6 +8,7 @@ struct FinanceAppApp: App {
     @State private var sync: SyncEngine
     @State private var backfill: BackfillService
     @State private var investments: InvestmentsService
+    @State private var advisor: AdvisorService
     @State private var toast = ToastState()
     @State private var lock = AppLock()
 
@@ -21,6 +22,7 @@ struct FinanceAppApp: App {
         _sync = State(initialValue: SyncEngine(auth: a, container: c))
         _backfill = State(initialValue: BackfillService(auth: a))
         _investments = State(initialValue: InvestmentsService(auth: a))
+        _advisor = State(initialValue: AdvisorService(auth: a))
     }
 
     var body: some Scene {
@@ -30,6 +32,7 @@ struct FinanceAppApp: App {
                 .environment(sync)
                 .environment(backfill)
                 .environment(investments)
+                .environment(advisor)
                 .environment(toast)
                 .environment(lock)
                 .task { sync.start() }

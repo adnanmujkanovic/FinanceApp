@@ -92,6 +92,26 @@ struct PotDTO: Codable {
     var monthlyContributionFening: Int
     var balanceFening: Int
     var archived: Bool
+    var icon: String
+    var color: String
+    var deadline: Date?
+    var updatedAt: Date
+}
+
+struct FamilyEventDTO: Codable {
+    var id: UUID
+    var householdId: UUID
+    var title: String
+    var startsAt: Date
+    var endsAt: Date?
+    var allDay: Bool
+    var kind: String
+    var location: String
+    var driverMemberId: UUID?
+    var attendeeIds: String
+    var note: String
+    var potId: UUID?
+    var deleted: Bool
     var updatedAt: Date
 }
 
@@ -215,13 +235,14 @@ extension Pot {
         PotDTO(
             id: id, householdId: household, name: name, targetFening: targetFening,
             monthlyContributionFening: monthlyContributionFening, balanceFening: balanceFening,
-            archived: archived, updatedAt: updatedAt
+            archived: archived, icon: icon, color: color, deadline: deadline, updatedAt: updatedAt
         )
     }
 
     func apply(_ d: PotDTO) {
         name = d.name; targetFening = d.targetFening; monthlyContributionFening = d.monthlyContributionFening
-        balanceFening = d.balanceFening; archived = d.archived; updatedAt = d.updatedAt; needsSync = false
+        balanceFening = d.balanceFening; archived = d.archived; icon = d.icon; color = d.color; deadline = d.deadline
+        updatedAt = d.updatedAt; needsSync = false
     }
 
     convenience init(_ d: PotDTO) {
@@ -441,6 +462,27 @@ extension BillInboxItem {
 
     convenience init(_ d: BillInboxDTO) {
         self.init(id: d.id, vendor: d.vendor, amountFening: d.amountFening)
+        apply(d)
+    }
+}
+
+extension FamilyEvent {
+    func dto(_ household: UUID) -> FamilyEventDTO {
+        FamilyEventDTO(
+            id: id, householdId: household, title: title, startsAt: startsAt, endsAt: endsAt, allDay: allDay,
+            kind: kind, location: location, driverMemberId: driverMemberID, attendeeIds: attendeeIDs, note: note,
+            potId: potID, deleted: deleted, updatedAt: updatedAt
+        )
+    }
+
+    func apply(_ d: FamilyEventDTO) {
+        title = d.title; startsAt = d.startsAt; endsAt = d.endsAt; allDay = d.allDay; kind = d.kind
+        location = d.location; driverMemberID = d.driverMemberId; attendeeIDs = d.attendeeIds; note = d.note
+        potID = d.potId; deleted = d.deleted; updatedAt = d.updatedAt; needsSync = false
+    }
+
+    convenience init(_ d: FamilyEventDTO) {
+        self.init(id: d.id, title: d.title, startsAt: d.startsAt)
         apply(d)
     }
 }

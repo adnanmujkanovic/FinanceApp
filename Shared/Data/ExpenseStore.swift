@@ -47,7 +47,7 @@ enum LastLogged {
 enum Persistence {
     static let schema = Schema([
         Expense.self, ExpenseCategory.self, Account.self, Member.self,
-        Pot.self, CategoryMemory.self, KeywordRule.self, PlannedPayment.self, Income.self, IncomeSource.self, Loan.self, BillInboxItem.self,
+        Pot.self, CategoryMemory.self, KeywordRule.self, PlannedPayment.self, Income.self, IncomeSource.self, Loan.self, BillInboxItem.self, FamilyEvent.self,
     ])
 
     /// Opens the store, trying the shared App Group location first (so the widgets can read it), then the app's own

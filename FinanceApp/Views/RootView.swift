@@ -2,12 +2,13 @@ import SwiftUI
 import SwiftData
 
 enum AppTab: String, CaseIterable, Identifiable {
-    case today, month, entries, budget, settings
+    case today, family, month, entries, budget, settings
     var id: String { rawValue }
 
     var title: String {
         switch self {
         case .today: "Today"
+        case .family: "Family"
         case .month: "Month"
         case .entries: "Entries"
         case .budget: "Budget"
@@ -18,6 +19,7 @@ enum AppTab: String, CaseIterable, Identifiable {
     var icon: String {
         switch self {
         case .today: "sun.max"
+        case .family: "house"
         case .month: "calendar"
         case .entries: "list.bullet"
         case .budget: "chart.pie"
@@ -129,7 +131,7 @@ struct RootView: View {
                 List(AppTab.allCases, selection: Binding<AppTab?>(get: { tab }, set: { if let v = $0 { tab = v } })) { t in
                     Label(t.title, systemImage: t.icon).tag(t)
                 }
-                .navigationTitle("Finance")
+                .navigationTitle("Family")
             } detail: {
                 screen(tab)
             }
@@ -148,6 +150,7 @@ struct RootView: View {
     private func screen(_ t: AppTab) -> some View {
         switch t {
         case .today: TodayView()
+        case .family: FamilyHubView()
         case .month: MonthView()
         case .entries: EntriesView()
         case .budget: BudgetView()

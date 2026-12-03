@@ -113,6 +113,7 @@ final class SyncEngine {
         try await pushTable("accounts", Account.self, context, token) { $0.dto(household) }
         try await pushTable("categories", ExpenseCategory.self, context, token) { $0.dto(household) }
         try await pushTable("pots", Pot.self, context, token) { $0.dto(household) }
+        try await pushTable("family_events", FamilyEvent.self, context, token) { $0.dto(household) }
         try await pushTable("planned_payments", PlannedPayment.self, context, token) { $0.dto(household) }
         try await pushTable("bill_inbox", BillInboxItem.self, context, token) { $0.dto(household) }
         try await pushTable("income_sources", IncomeSource.self, context, token) { $0.dto(household) }
@@ -168,6 +169,9 @@ final class SyncEngine {
         try await pullTable("pots", PotDTO.self, context, token, household,
                             key: { $0.id }, existing: Pot.self,
                             make: { Pot($0) }, update: { $0.apply($1) }, stamp: { $0.updatedAt })
+        try await pullTable("family_events", FamilyEventDTO.self, context, token, household,
+                            key: { $0.id }, existing: FamilyEvent.self,
+                            make: { FamilyEvent($0) }, update: { $0.apply($1) }, stamp: { $0.updatedAt })
         try await pullTable("planned_payments", PlannedPaymentDTO.self, context, token, household,
                             key: { $0.id }, existing: PlannedPayment.self,
                             make: { PlannedPayment($0) }, update: { $0.apply($1) }, stamp: { $0.updatedAt })
@@ -329,6 +333,7 @@ extension ExpenseCategory: SyncFlagged {}
 extension Account: SyncFlagged {}
 extension Member: SyncFlagged {}
 extension Pot: SyncFlagged {}
+extension FamilyEvent: SyncFlagged {}
 extension PlannedPayment: SyncFlagged {}
 extension CategoryMemory: SyncFlagged {}
 extension Income: SyncFlagged {}
@@ -340,6 +345,7 @@ extension MemberDTO: Identifiable {}
 extension AccountDTO: Identifiable {}
 extension CategoryDTO: Identifiable {}
 extension PotDTO: Identifiable {}
+extension FamilyEventDTO: Identifiable {}
 extension PlannedPaymentDTO: Identifiable {}
 extension ExpenseDTO: Identifiable {}
 extension IncomeDTO: Identifiable {}

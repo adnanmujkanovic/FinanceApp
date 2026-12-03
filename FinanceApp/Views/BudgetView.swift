@@ -163,6 +163,7 @@ struct BudgetView: View {
 
     private var potsSection: some View {
         Section {
+            NavigationLink { GoalsView() } label: { Label("See goals as pictures", systemImage: "square.grid.2x2") }
             ForEach(pots) { p in
                 VStack(alignment: .leading, spacing: 6) {
                     HStack {
@@ -229,13 +230,40 @@ struct PotEditor: View {
     @State private var name = ""
     @State private var target = 0
     @State private var monthly = 0
+    @State private var icon = "target"
+    @State private var color = "green"
+    @State private var hasDeadline = false
+    @State private var deadline = Calendar.current.date(byAdding: .month, value: 6, to: .now) ?? .now
 
     var body: some View {
         NavigationStack {
             Form {
-                TextField("Name (e.g. Holiday)", text: $name)
+                TextField("Name (e.g. Japan)", text: $name)
                 LabeledContent("Target") { MoneyField(title: "0 KM", fening: $target) }
                 LabeledContent("Monthly contribution") { MoneyField(title: "0 KM", fening: $monthly) }
+                Section("Look") {
+                    ScrollView(.horizontal, showsIndicators: false) {
+                        HStack(spacing: 10) {
+                            ForEach(GoalStyle.icons, id: \.self) { i in
+                                Image(systemName: i)
+                                    .frame(width: 40, height: 40)
+                                    .background(Circle().fill(icon == i ? GoalStyle.color(color).opacity(0.25) : Color.secondary.opacity(0.12)))
+                                    .onTapGesture { icon = i }
+                            }
+                        }
+                    }
+                    HStack(spacing: 12) {
+                        ForEach(GoalStyle.colors, id: \.name) { c in
+                            Circle().fill(c.color).frame(width: 28, height: 28)
+                                .overlay(Circle().stroke(Color.primary, lineWidth: color == c.name ? 3 : 0))
+                                .onTapGesture { color = c.name }
+                        }
+                    }
+                }
+                Section {
+                    Toggle("Deadline", isOn: $hasDeadline)
+                    if hasDeadline { DatePicker("Reach it by", selection: $deadline, displayedComponents: .date) }
+                }
             }
             .navigationTitle(pot == nil ? "New pot" : "Edit pot")
             .navigationBarTitleDisplayMode(.inline)
@@ -246,7 +274,11 @@ struct PotEditor: View {
                 }
             }
             .onAppear {
-                if let pot { name = pot.name; target = pot.targetFening; monthly = pot.monthlyContributionFening }
+                if let pot {
+                    name = pot.name; target = pot.targetFening; monthly = pot.monthlyContributionFening
+                    icon = pot.icon; color = pot.color
+                    if let d = pot.deadline { hasDeadline = true; deadline = d }
+                }
             }
         }
     }
@@ -255,9 +287,12 @@ struct PotEditor: View {
         let n = name.trimmingCharacters(in: .whitespaces)
         if let pot {
             pot.name = n; pot.targetFening = target; pot.monthlyContributionFening = monthly
+            pot.icon = icon; pot.color = color; pot.deadline = hasDeadline ? deadline : nil
             pot.updatedAt = .now; pot.needsSync = true
         } else {
-            context.insert(Pot(name: n, targetFening: target, monthlyContributionFening: monthly))
+            let p = Pot(name: n, targetFening: target, monthlyContributionFening: monthly)
+            p.icon = icon; p.color = color; p.deadline = hasDeadline ? deadline : nil
+            context.insert(p)
         }
         try? context.save()
         dismiss()

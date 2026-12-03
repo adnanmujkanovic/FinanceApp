@@ -22,6 +22,8 @@ turn on family sync, Claude categorization and chat access.
    - `supabase/migrations/0009_catch_up.sql`
    - `supabase/migrations/0010_investments.sql`
    - `supabase/migrations/0011_order_threshold_and_retries.sql`
+   - `supabase/migrations/0012_family_hub.sql`
+   - `supabase/migrations/0013_advisor_snapshot.sql`
 3. Optional check: `supabase/tests/00_auth_stub.sql` and `01_behaviour.sql` exercise row-level
    security, the household invite flow, newest-wins conflicts and the CSV view. They are written for a
    scratch Postgres (they create fake `auth` objects), so **do not run them on the real project**.
@@ -38,6 +40,7 @@ turn on family sync, Claude categorization and chat access.
 supabase link --project-ref <ref>
 supabase secrets set ANTHROPIC_API_KEY=<your key>
 supabase functions deploy categorize
+supabase functions deploy advise
 ```
 
 The key lives only in Supabase secrets. The app calls the function with the signed-in user's token; the

@@ -446,3 +446,30 @@ final class EuroMoneyTests: XCTestCase {
         XCTAssertEqual(Money.formatEuro(cents: 5), "€0.05")
     }
 }
+
+final class GoalMathTests: XCTestCase {
+    func testProgressIsSavedOverTarget() {
+        let pot = Pot(name: "Japan", targetFening: 100_000)
+        pot.balanceFening = 40_000
+        XCTAssertEqual(GoalMath.progress(pot), 0.4, accuracy: 0.0001)
+    }
+
+    func testNoTargetMeansNoProgress() {
+        XCTAssertEqual(GoalMath.progress(Pot(name: "Rainy day")), 0)
+    }
+
+    func testNeededPerMonthRoundsUp() {
+        let pot = Pot(name: "Greece", targetFening: 100_000)
+        pot.balanceFening = 40_000
+        pot.deadline = Calendar.current.date(byAdding: .month, value: 5, to: .now)
+        // 600 KM left over 6 monthly payments counting this month.
+        XCTAssertEqual(GoalMath.neededPerMonth(pot), 10_000)
+    }
+
+    func testReachedGoalNeedsNothing() {
+        let pot = Pot(name: "Done", targetFening: 1_000)
+        pot.balanceFening = 1_000
+        pot.deadline = .now
+        XCTAssertEqual(GoalMath.neededPerMonth(pot), 0)
+    }
+}

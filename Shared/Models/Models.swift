@@ -165,6 +165,10 @@ final class Pot {
     var archived: Bool
     var updatedAt: Date
     var needsSync: Bool
+    /// SF Symbol name and colour name (see GoalStyle) so each goal looks like itself; deadline is optional.
+    var icon: String = "target"
+    var color: String = "green"
+    var deadline: Date?
 
     init(id: UUID = UUID(), name: String, targetFening: Int = 0, monthlyContributionFening: Int = 0) {
         self.archived = false
@@ -175,6 +179,44 @@ final class Pot {
         self.balanceFening = 0
         self.updatedAt = .now
         self.needsSync = true
+    }
+}
+
+/// A family calendar entry: trip, kids' activity, or anything else the household shares.
+@Model
+final class FamilyEvent {
+    @Attribute(.unique) var id: UUID
+    var title: String
+    var startsAt: Date
+    var endsAt: Date?
+    var allDay: Bool
+    var kind: String            // trip | kids | family | other
+    var location: String
+    var driverMemberID: UUID?   // who takes them
+    var attendeeIDs: String     // comma separated member ids: who is going
+    var note: String
+    var potID: UUID?            // savings goal this trip is paid from
+    var deleted: Bool
+    var updatedAt: Date
+    var needsSync: Bool
+
+    init(id: UUID = UUID(), title: String, startsAt: Date = .now) {
+        self.id = id
+        self.title = title
+        self.startsAt = startsAt
+        self.allDay = false
+        self.kind = "other"
+        self.location = ""
+        self.attendeeIDs = ""
+        self.note = ""
+        self.deleted = false
+        self.updatedAt = .now
+        self.needsSync = true
+    }
+
+    var attendees: [UUID] {
+        get { attendeeIDs.split(separator: ",").compactMap { UUID(uuidString: String($0)) } }
+        set { attendeeIDs = newValue.map { $0.uuidString }.joined(separator: ",") }
     }
 }
 

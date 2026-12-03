@@ -34,7 +34,7 @@ targets:
     info:
       path: FinanceApp/Info.plist
       properties:
-        CFBundleDisplayName: Finance
+        CFBundleDisplayName: Family
         UILaunchScreen: {}
         # The app only uses standard HTTPS, which is exempt, so TestFlight does not ask the encryption question each upload.
         ITSAppUsesNonExemptEncryption: false
