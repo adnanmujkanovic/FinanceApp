@@ -11,6 +11,7 @@ struct HomeBalanceView: View {
     @Query(filter: #Predicate<IncomeSource> { $0.active }) private var sources: [IncomeSource]
     @Query(filter: #Predicate<Pot> { !$0.archived }) private var pots: [Pot]
     @Query(filter: #Predicate<Property> { !$0.deleted }, sort: \Property.name) private var properties: [Property]
+    @State private var showProperties = false
 
     private var balance: HomeBalance {
         HomeBalance.make(accounts: accounts, expenses: expenses, incomes: incomes, loans: loans,
@@ -68,7 +69,8 @@ struct HomeBalanceView: View {
             Section {
                 ForEach(b.properties) { LabeledContent($0.name, value: Money.format(fening: $0.fening)) }
                 LabeledContent("Property total", value: Money.format(fening: b.propertyFening)).bold()
-                NavigationLink("Edit properties") { PropertiesView() }
+                // A sheet, not a push: pushing PropertiesView from inside this list loops the navigation update and hangs.
+                Button("Edit properties") { showProperties = true }
             } header: { Text("Property (estimated)") }
 
             Section {
@@ -83,6 +85,12 @@ struct HomeBalanceView: View {
         .navigationTitle("Home balance")
         .navigationBarTitleDisplayMode(.inline)
         .task { await investments.refresh() }
+        .sheet(isPresented: $showProperties) {
+            NavigationStack {
+                PropertiesView()
+                    .toolbar { ToolbarItem(placement: .cancellationAction) { Button("Done") { showProperties = false } } }
+            }
+        }
     }
 }
 
