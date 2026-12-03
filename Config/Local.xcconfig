@@ -2,12 +2,12 @@
 
 // ---- Your Apple Developer account ----
 // Team ID: developer.apple.com/account -> Membership details -> Team ID (10 letters/digits).
-DEVELOPMENT_TEAM =
+DEVELOPMENT_TEAM = UWLH283JYH
 
 // Reverse-domain prefix for the app ids. Pick something unique to you, lowercase, no spaces, for example
 // com.yourname . The app becomes <prefix>.financeapp, the widgets <prefix>.financeapp.widgets and the shared
 // App Group group.<prefix>.financeapp . It must not stay as com.example (Apple rejects ids it does not own).
-BUNDLE_PREFIX = com.example
+BUNDLE_PREFIX = com.adnan0505
 
 // ---- Supabase project (finance-expense-tracker, eu-central-1) ----
 // Host only, no https:// (xcconfig treats // as a comment).
