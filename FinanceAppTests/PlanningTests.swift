@@ -1,3 +1,4 @@
+import SwiftData
 import XCTest
 @testable import FinanceApp
 
