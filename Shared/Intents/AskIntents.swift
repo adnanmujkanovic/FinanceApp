@@ -13,7 +13,7 @@ enum DayChoice: String, AppEnum {
 
 /// Questions Siri can answer from the family data, with no money in any answer.
 @MainActor
-private enum AskContext {
+enum AskContext {
     static var context: ModelContext { Persistence.makeContainer().mainContext }
 
     static var currentMemberName: String? {
