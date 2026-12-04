@@ -11,6 +11,7 @@ struct PocketMoneyView: View {
     @State private var moving: (pot: Pot, kind: PocketKind)?
     @State private var addingChoreFor: Pot?
     @State private var selectedID: UUID?
+    @State private var kidMode = false
 
     private var kids: [Pot] { pots.filter { !$0.owner.isEmpty } }
     private var selected: Pot? { kids.first { $0.id == selectedID } ?? kids.first }
@@ -28,8 +29,11 @@ struct PocketMoneyView: View {
                             ForEach(kids) { k in
                                 let on = k.id == selected?.id
                                 Button { selectedID = k.id } label: {
-                                    Text(k.owner).font(.subheadline.weight(on ? .heavy : .semibold))
-                                        .padding(.horizontal, 18).frame(minHeight: 44)
+                                    HStack(spacing: 6) {
+                                        MemberDot(name: k.owner, size: 22)
+                                        Text(k.owner).font(.subheadline.weight(on ? .heavy : .semibold))
+                                    }
+                                    .padding(.horizontal, 14).frame(minHeight: 44)
                                         .background(Capsule().fill(on ? Palette.ink : Palette.card))
                                         .foregroundStyle(on ? Palette.sand : Palette.ink)
                                 }
@@ -45,6 +49,13 @@ struct PocketMoneyView: View {
         }
         .navigationTitle("Pocket money")
         .sandBackground()
+        .toolbar {
+            ToolbarItem(placement: .primaryAction) {
+                Button { kidMode.toggle() } label: {
+                    Label(kidMode ? "Parent view" : "Kid view", systemImage: kidMode ? "lock.open" : "face.smiling")
+                }
+            }
+        }
         .sheet(isPresented: Binding(get: { moving != nil }, set: { if !$0 { moving = nil } })) {
             if let m = moving { PocketMoveSheet(pot: m.pot, kind: m.kind) }
         }
@@ -69,12 +80,14 @@ struct PocketMoneyView: View {
         .padding(18).frame(maxWidth: .infinity, alignment: .leading)
         .background(RoundedRectangle(cornerRadius: 24, style: .continuous).fill(Color(red: 0.953, green: 0.788, blue: 0.412)))
 
-        HStack(spacing: 8) {
-            actionButton("Add", .add, pot, prominent: true)
-            actionButton("Spent", .spend, pot, prominent: false)
-            actionButton("Paid out", .payout, pot, prominent: false)
+        if !kidMode {
+            HStack(spacing: 8) {
+                actionButton("Add", .add, pot, prominent: true)
+                actionButton("Spent", .spend, pot, prominent: false)
+                actionButton("Paid out", .payout, pot, prominent: false)
+            }
         }
-        if pot.monthlyContributionFening > 0 {
+        if pot.monthlyContributionFening > 0 && !kidMode {
             Button("Pay monthly pocket money (\(Money.format(fening: pot.monthlyContributionFening)))") {
                 PocketLedger.record(pot, amount: pot.monthlyContributionFening, note: "Monthly pocket money", in: context)
                 Haptics.success()
@@ -87,10 +100,10 @@ struct PocketMoneyView: View {
             ForEach(chores) { t in
                 HStack(spacing: 12) {
                     Button { HouseholdStore.complete(t, in: context); Haptics.success() } label: {
-                        Image(systemName: "circle").font(.title2).foregroundStyle(Palette.muted).frame(width: 44, height: 44)
+                        Image(systemName: "circle").font(kidMode ? .largeTitle : .title2).foregroundStyle(kidMode ? MemberColor.color(for: pot.owner) : Palette.muted).frame(width: kidMode ? 60 : 44, height: kidMode ? 60 : 44)
                     }
                     .buttonStyle(.plain).accessibilityLabel("Done: \(t.title)")
-                    Text(t.title).font(.subheadline.weight(.semibold))
+                    Text(t.title).font(kidMode ? .title3.weight(.bold) : .subheadline.weight(.semibold))
                     Spacer()
                     if t.rewardFening > 0 {
                         Text("+\(Money.format(fening: t.rewardFening))").font(.caption.weight(.heavy))
@@ -100,10 +113,12 @@ struct PocketMoneyView: View {
                 }
                 Divider()
             }
-            Button { addingChoreFor = pot } label: {
-                Label("Add a chore", systemImage: "plus.circle").frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
+            if !kidMode {
+                Button { addingChoreFor = pot } label: {
+                    Label("Add a chore", systemImage: "plus.circle").frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
+                }
+                .foregroundStyle(Palette.forest)
             }
-            .foregroundStyle(Palette.forest)
         }
         .padding(.horizontal, 14).background(RoundedRectangle(cornerRadius: 20, style: .continuous).fill(Palette.card))
 

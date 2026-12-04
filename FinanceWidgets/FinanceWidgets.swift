@@ -11,6 +11,7 @@ struct FinanceWidgetsBundle: WidgetBundle {
         LockRectangularWidget()
         HouseholdWidget()
         HouseholdLockWidget()
+        PickupLiveActivity()
         LogExpenseControl()
         SayItControl()
     }

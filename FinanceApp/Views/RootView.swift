@@ -145,6 +145,7 @@ struct RootView: View {
                 if !homeMode { Notifications.evaluateNudges(in: context) }
                 if !homeMode { Task { await Notifications.rescheduleBillReminders(in: context) } }
                 Task { await Notifications.rescheduleEventReminders(in: context); await Notifications.rescheduleRecordReminders(in: context); await Notifications.scheduleBackupReminder(); await Notifications.scheduleReviewReminder() }
+                Task { await Notifications.scheduleDailyDigest(in: context); await PickupActivityManager.refresh(in: context) }
                 Task {
                     await Notifications.rescheduleTaskReminders(in: context)
                     await Notifications.rescheduleDocumentReminders(in: context)

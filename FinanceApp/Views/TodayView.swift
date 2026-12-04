@@ -117,7 +117,10 @@ struct TodayView: View {
                         HStack(spacing: 10) {
                             Image(systemName: i.symbol).foregroundStyle(i.tint).frame(width: 24)
                             VStack(alignment: .leading, spacing: 2) {
-                                Text(i.title).font(.subheadline.weight(.bold))
+                                HStack(spacing: 5) {
+                                    Text(i.title).font(.subheadline.weight(.bold))
+                                    ForEach(i.kids, id: \.self) { MemberDot(name: $0, size: 18) }
+                                }
                                 let detail = [i.kids.joined(separator: ", "), i.driver.map { "\($0) takes them" } ?? "", i.pickup.map { "\($0) brings them home" } ?? "", i.location]
                                     .filter { !$0.isEmpty }.joined(separator: " · ")
                                 if !detail.isEmpty { Text(detail).font(.caption).foregroundStyle(Palette.muted).lineLimit(2) }
@@ -169,7 +172,7 @@ struct TodayView: View {
                     HStack {
                         Text(t.title)
                         Spacer()
-                        if !t.assignee.isEmpty { Text(t.assignee).font(.caption).foregroundStyle(.secondary) }
+                        if !t.assignee.isEmpty { HStack(spacing: 4) { MemberDot(name: t.assignee, size: 16); Text(t.assignee).font(.caption).foregroundStyle(.secondary) } }
                         if let due = t.dueAt, due < startOfToday {
                             Text("late").font(.caption2.weight(.bold)).foregroundStyle(.red)
                         }

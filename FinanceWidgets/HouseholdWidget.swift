@@ -50,7 +50,7 @@ struct HouseholdWidget: Widget {
         }
         .configurationDisplayName("Family today")
         .description("Today's events, tasks and the shopping list. Tick things off right here.")
-        .supportedFamilies([.systemSmall, .systemMedium, .systemLarge])
+        .supportedFamilies([.systemSmall, .systemMedium, .systemLarge, .systemExtraLarge])
     }
 }
 
@@ -146,7 +146,7 @@ struct HouseholdWidgetView: View {
         }
         ForEach(snapshot.events.prefix(limit)) { e in
             HStack(spacing: 5) {
-                Image(systemName: e.symbol).font(.caption).foregroundStyle(.blue).frame(width: 16)
+                Image(systemName: e.symbol).font(.caption).foregroundStyle(MemberColor.color(for: e.who.components(separatedBy: ",").first ?? "")).frame(width: 16)
                 VStack(alignment: .leading, spacing: 0) {
                     Text(e.title).font(.caption.weight(.medium)).lineLimit(1)
                     Text(e.who.isEmpty ? e.when : "\(e.when) · \(e.who)").font(.system(size: 10)).foregroundStyle(.secondary).lineLimit(1)
@@ -167,7 +167,7 @@ struct HouseholdWidgetView: View {
                     VStack(alignment: .leading, spacing: 0) {
                         Text(t.title).font(.caption.weight(.medium)).lineLimit(1)
                         if !t.assignee.isEmpty {
-                            Text(t.assignee).font(.system(size: 10)).foregroundStyle(t.mine ? Color.accentColor : Color.secondary)
+                            Text(t.assignee).font(.system(size: 10, weight: .semibold)).foregroundStyle(MemberColor.color(for: t.assignee))
                         }
                     }
                 }

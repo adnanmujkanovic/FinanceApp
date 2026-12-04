@@ -232,6 +232,29 @@ enum Notifications {
         }
     }
 
+    /// 07:30 each morning for the next week: today's events and tasks in one quiet notification.
+    /// Rebuilt every time the app opens; days with nothing planned get no notification.
+    static func scheduleDailyDigest(in context: ModelContext, now: Date = .now) async {
+        await clearPending(prefix: "digest.")
+        let cal = Calendar.current
+        let events = (try? context.fetch(FetchDescriptor<FamilyEvent>(predicate: #Predicate { !$0.deleted }))) ?? []
+        let tasks = (try? context.fetch(FetchDescriptor<FamilyTask>(predicate: #Predicate { !$0.deleted && !$0.done }))) ?? []
+        for offset in 0..<7 {
+            guard let day = cal.date(byAdding: .day, value: offset, to: cal.startOfDay(for: now)),
+                  let end = cal.date(byAdding: .day, value: 1, to: day),
+                  let fire = cal.date(bySettingHour: 7, minute: 30, second: 0, of: day), fire > now else { continue }
+            let todays = events.filter { $0.startsAt < end && ($0.endsAt ?? $0.startsAt) >= day }.sorted { $0.startsAt < $1.startsAt }
+            let due = tasks.filter { ($0.dueAt ?? .distantFuture) < end }
+            var parts: [String] = []
+            if !todays.isEmpty {
+                parts.append(todays.prefix(3).map { ($0.allDay ? "" : $0.startsAt.formatted(date: .omitted, time: .shortened) + " ") + $0.title }.joined(separator: " · "))
+            }
+            if !due.isEmpty { parts.append("\(due.count) task\(due.count == 1 ? "" : "s") due") }
+            guard !parts.isEmpty else { continue }
+            await schedule(id: "digest.\(offset)", at: fire, title: "Today in the family", body: parts.joined(separator: ". "))
+        }
+    }
+
     /// Sunday 19:00: the coming Monday to Sunday in one line. Rebuilt every time the app opens.
     static func rescheduleWeekPlan(in context: ModelContext, now: Date = .now) async {
         await clearPending(prefix: "weekplan")
