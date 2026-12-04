@@ -1,0 +1,24 @@
+                                                                               IZVOD (OBAVIJEST) - TEKUCI RACUN
+Strana:                                                   1   /   2
+                                                                             Poslovnica:    TEST BRANCH,
+Razdoblje:                          01.11.2026        -   30.11.2026
+Broj racuna:                                     111111-22-333333
+                                                                             Redovno prekoracenje:                                      0.00 KM
+Transakcijski racun:                         100-200-30000001-99
+                                                                             Prethodno stanje:                                         50.00 KM
+IBAN:                                    BA000000000000000001
+                                                                             Konacno stanje:                                         -1,697.62 KM
+                                                                             Raspolozivo stanje:                                     -1,697.62 KM
+Datum          Datum                       Isplata                Uplata                   Stanje   Opis transakcije
+naloga         transakcije                   (KM)                  (KM)                     (KM)
+02.11.2026     01.11.2026            12.50             0.00              37.50    Kupovina VISA karticom - TEST SUPERMARKET 12345
+02.11.2026     01.11.2026             0.12             0.00              37.38    Naknada za konverziju
+03.11.2026     02.11.2026             8.00             0.00              29.38    Kupovina na POS-u.
+04.11.2026     03.11.2026            -8.00             0.00              37.38    Kupovina na POS-u.
+05.11.2026     04.11.2026            30.00             0.00               7.38    Kupovina VISA karticom - EXAMPLE COFFEE SHOP
+                                                                                                    DOWNTOWN BRANCH
+15.11.2026     15.11.2026             5.00             0.00               2.38    Naplata po kred. kartici
+20.11.2026     20.11.2026             0.00         1,500.00           1,502.38    SALARY NOVEMBER 2026
+21.11.2026     21.11.2026         3,200.00             0.00          -1,697.62    UPLATIOC: TEST PERSON; UPLATA NA RACUN
+Intesa Sanpaolo Banka d.d. BiH - www.intesasanpaolobanka.ba
+Za sve reklamacije molimo Vas da se obratite u najbližu poslovnicu

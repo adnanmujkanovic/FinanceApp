@@ -1,0 +1,105 @@
+name: FinanceApp
+options:
+  bundleIdPrefix: com.example
+  deploymentTarget:
+    iOS: "18.0"
+  createIntermediateGroups: true
+
+settings:
+  base:
+    SWIFT_VERSION: "5.0"
+    MARKETING_VERSION: "1.0.0"
+    CURRENT_PROJECT_VERSION: "4"
+
+configFiles:
+  Debug: Config/Local.xcconfig
+  Release: Config/Local.xcconfig
+
+targets:
+  FinanceApp:
+    type: application
+    platform: iOS
+    sources:
+      - path: FinanceApp
+      - path: Shared
+    dependencies:
+      - target: FinanceWidgets
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: $(BUNDLE_PREFIX).financeapp
+        TARGETED_DEVICE_FAMILY: "1,2"
+        CODE_SIGN_STYLE: Automatic
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+        ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME: AccentColor
+    info:
+      path: FinanceApp/Info.plist
+      properties:
+        CFBundleDisplayName: Family
+        UILaunchScreen: {}
+        # The app only uses standard HTTPS, which is exempt, so TestFlight does not ask the encryption question each upload.
+        ITSAppUsesNonExemptEncryption: false
+        AppGroupID: group.$(BUNDLE_PREFIX).financeapp
+        SupabaseHost: $(SUPABASE_HOST)
+        SupabaseAnonKey: $(SUPABASE_ANON_KEY)
+        NSCalendarsFullAccessUsageDescription: Show the calendars you choose (for example the family Google calendar) next to your family events.
+        NSSupportsLiveActivities: true
+        NSCameraUsageDescription: Take a photo of a document, such as a passport or a warranty, to keep it with the family papers.
+        NSFaceIDUsageDescription: Unlock your household expenses with Face ID.
+        UISupportedInterfaceOrientations:
+          - UIInterfaceOrientationPortrait
+        UISupportedInterfaceOrientations~ipad:
+          - UIInterfaceOrientationPortrait
+          - UIInterfaceOrientationPortraitUpsideDown
+          - UIInterfaceOrientationLandscapeLeft
+          - UIInterfaceOrientationLandscapeRight
+        UIApplicationSceneManifest:
+          UIApplicationSupportsMultipleScenes: false
+        CFBundleURLTypes:
+          - CFBundleURLName: $(PRODUCT_BUNDLE_IDENTIFIER)
+            CFBundleURLSchemes: [financeapp]
+    entitlements:
+      path: FinanceApp/FinanceApp.entitlements
+      properties:
+        aps-environment: development   # TestFlight and App Store builds switch to production automatically
+        com.apple.security.application-groups:
+          - group.$(BUNDLE_PREFIX).financeapp
+        # Needs the paid Apple Developer account. For a free Apple ID build, delete these two lines.
+        com.apple.developer.applesignin:
+          - Default
+
+  FinanceWidgets:
+    type: app-extension
+    platform: iOS
+    sources:
+      - path: FinanceWidgets
+      - path: Shared
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: $(BUNDLE_PREFIX).financeapp.widgets
+        TARGETED_DEVICE_FAMILY: "1,2"
+        CODE_SIGN_STYLE: Automatic
+        SKIP_INSTALL: YES
+    info:
+      path: FinanceWidgets/Info.plist
+      properties:
+        CFBundleDisplayName: Finance Widgets
+        AppGroupID: group.$(BUNDLE_PREFIX).financeapp
+        NSExtension:
+          NSExtensionPointIdentifier: com.apple.widgetkit-extension
+    entitlements:
+      path: FinanceWidgets/FinanceWidgets.entitlements
+      properties:
+        com.apple.security.application-groups:
+          - group.$(BUNDLE_PREFIX).financeapp
+
+  FinanceAppTests:
+    type: bundle.unit-test
+    platform: iOS
+    sources:
+      - path: FinanceAppTests
+    dependencies:
+      - target: FinanceApp
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: $(BUNDLE_PREFIX).financeapp.tests
+        GENERATE_INFOPLIST_FILE: YES
