@@ -173,6 +173,8 @@ struct TodayView: View {
 
                 BillInboxSection()
 
+                RoutinesTodaySection()
+
                 PaydaySection()
 
                 if !dueBills.isEmpty {

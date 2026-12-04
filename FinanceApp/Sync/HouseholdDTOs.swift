@@ -244,3 +244,29 @@ extension PocketEntry {
 
 extension PocketEntry: SyncFlagged {}
 extension PocketEntryDTO: Identifiable {}
+
+struct RoutineDTO: Codable {
+    var id: UUID
+    var householdId: UUID
+    var name: String
+    var steps: String
+    var weekdays: String
+    var assignee: String
+    var deleted: Bool
+    var updatedAt: Date
+}
+
+extension Routine {
+    func dto(_ household: UUID) -> RoutineDTO {
+        RoutineDTO(id: id, householdId: household, name: name, steps: steps, weekdays: weekdays,
+                   assignee: assignee, deleted: deleted, updatedAt: updatedAt)
+    }
+    func apply(_ d: RoutineDTO) {
+        name = d.name; steps = d.steps; weekdays = d.weekdays; assignee = d.assignee
+        deleted = d.deleted; updatedAt = d.updatedAt; needsSync = false
+    }
+    convenience init(_ d: RoutineDTO) { self.init(id: d.id, name: d.name); apply(d) }
+}
+
+extension Routine: SyncFlagged {}
+extension RoutineDTO: Identifiable {}

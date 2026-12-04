@@ -12,6 +12,7 @@ struct FinanceWidgetsBundle: WidgetBundle {
         HouseholdWidget()
         HouseholdLockWidget()
         LogExpenseControl()
+        SayItControl()
     }
 }
 
@@ -251,5 +252,18 @@ struct LogExpenseControl: ControlWidget {
         }
         .displayName("Log expense")
         .description("Open quick add with the keypad ready.")
+    }
+}
+
+/// Lock-screen / Control Center / Action button: opens the app straight on the Say it microphone.
+struct SayItControl: ControlWidget {
+    var body: some ControlWidgetConfiguration {
+        StaticControlConfiguration(kind: "com.example.financeapp.sayit") {
+            ControlWidgetButton(action: OpenSayItIntent()) {
+                Label("Say it", systemImage: "mic.circle.fill")
+            }
+        }
+        .displayName("Say it")
+        .description("Say what you bought, or a task, in one sentence.")
     }
 }

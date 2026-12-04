@@ -8,6 +8,7 @@ Last updated 2026-12-04. Branch: `claude/gifted-clarke-jtortk`. Supabase project
 - Edge functions deployed: advise, categorize (tool_choice auto, v12), notify, interpret.
 
 ## Built recently (needs testing in the app)
+- Routines (checklists on Today for chosen weekdays; ticks stay on each phone), extra-job what-if screen (Budget), backup now includes income sources/bills/routines plus a monthly 1st-of-month reminder, "Say it" Lock Screen/Action button control. Migration 0028 applied.
 - Payday card on Today (one tap "Received", optional auto-record).
 - Cash wallet: ATM withdrawals are transfers (label `transfer`), not spending; `CashTransfer.sync` runs when the app opens and credits the "Cash wallet" account (income id == expense id).
 - Yearly/quarterly planned payments (`everyMonths`, `anchorMonth`), reminders per month.
@@ -32,7 +33,7 @@ Last updated 2026-12-04. Branch: `claude/gifted-clarke-jtortk`. Supabase project
 - "Edit properties" freeze: never reproduced; if it happens, ask whether crash or hang and for the Xcode message.
 
 ## Ideas not built yet
-- Routine checklists (school mornings, Friday pickup), "can I spend this?" quick check, B2B job what-if scenario, monthly backup export, Lock Screen quick-add, reading merchant and amount from bank-card emails.
+"can I spend this?" quick check, reading merchant and amount from bank-card emails.
 
 ## Conventions
 - User preference: do not ask for permission, just do it. Commit with the Co-Authored-By and Claude-Session trailers, push to the branch above, no PRs unless asked.

@@ -80,6 +80,20 @@ enum Notifications {
         }
     }
 
+    // MARK: Monthly backup reminder
+
+    /// On the 1st of every month at 10:00: a nudge to save a backup file somewhere safe.
+    static func scheduleBackupReminder() async {
+        let center = UNUserNotificationCenter.current()
+        center.removePendingNotificationRequests(withIdentifiers: ["backup.monthly"])
+        let content = UNMutableNotificationContent()
+        content.title = "Monthly backup"
+        content.body = "Settings → Data → Back up everything, then save the file to iCloud Drive."
+        content.sound = .default
+        let trigger = UNCalendarNotificationTrigger(dateMatching: DateComponents(day: 1, hour: 10), repeats: true)
+        try? await center.add(UNNotificationRequest(identifier: "backup.monthly", content: content, trigger: trigger))
+    }
+
     // MARK: Family calendar reminders
 
     /// One reminder an hour before each upcoming family event (all-day events: 19:00 the evening before).

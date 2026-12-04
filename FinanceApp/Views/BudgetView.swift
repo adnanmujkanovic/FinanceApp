@@ -199,6 +199,7 @@ struct BudgetView: View {
             NavigationLink { HomeBalanceView() } label: { Label("Home balance: what we have now", systemImage: "house.and.flag.fill") }
             NavigationLink { RepayVsInvestView() } label: { Label("Repay a loan or invest?", systemImage: "scale.3d") }
             NavigationLink { SharedCostsView() } label: { Label("Shared costs: who owes whom", systemImage: "arrow.left.arrow.right") }
+            NavigationLink { JobScenarioView() } label: { Label("Extra job: is it worth it?", systemImage: "briefcase") }
             NavigationLink { SavingsView() } label: { Label("Savings: what we put aside", systemImage: "banknote.fill") }
             NavigationLink { ForecastView() } label: { Label("Next 12 months: where the money goes", systemImage: "chart.bar.xaxis") }
             NavigationLink { ProfitPlanView() } label: { Label("Expected money (profit share)", systemImage: "banknote") }

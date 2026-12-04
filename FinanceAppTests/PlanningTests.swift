@@ -755,3 +755,14 @@ final class IncomeReceiverTests: XCTestCase {
         XCTAssertEqual(incomes.count, 1)
     }
 }
+
+final class RoutineTests: XCTestCase {
+    func testRoutineRunsOnItsWeekdaysOnly() {
+        let r = Routine(name: "Friday pickup", steps: "A\nB\n\nC", weekdays: "6")
+        XCTAssertEqual(r.stepList, ["A", "B", "C"])
+        var cal = Calendar(identifier: .gregorian)
+        cal.timeZone = TimeZone(identifier: "Europe/Sarajevo")!
+        XCTAssertTrue(r.runs(on: date(2026, 12, 4), calendar: cal))   // a Friday
+        XCTAssertFalse(r.runs(on: date(2026, 12, 3), calendar: cal))  // a Thursday
+    }
+}

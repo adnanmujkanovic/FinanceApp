@@ -28,6 +28,9 @@ enum Backup {
             "properties": rows(Property.self) { $0.dto(h) },
             "pocket_entries": rows(PocketEntry.self) { $0.dto(h) },
             "expectations": rows(Expectation.self) { $0.dto(h) },
+            "income_sources": rows(IncomeSource.self) { $0.dto(h) },
+            "bill_inbox": rows(BillInboxItem.self) { $0.dto(h) },
+            "routines": rows(Routine.self) { $0.dto(h) },
         ]
         let wrapped = payload.mapValues { $0.map(AnyEncodable.init) }
         var encoder = SyncCoding.encoder

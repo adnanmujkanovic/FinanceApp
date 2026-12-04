@@ -140,7 +140,7 @@ struct RootView: View {
                 Task { await PushRegistration.sync(auth: auth) }
                 if !homeMode { Notifications.evaluateNudges(in: context) }
                 if !homeMode { Task { await Notifications.rescheduleBillReminders(in: context) } }
-                Task { await Notifications.rescheduleEventReminders(in: context) }
+                Task { await Notifications.rescheduleEventReminders(in: context); await Notifications.scheduleBackupReminder() }
                 Task {
                     await Notifications.rescheduleTaskReminders(in: context)
                     await Notifications.rescheduleDocumentReminders(in: context)

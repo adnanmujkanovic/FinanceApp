@@ -234,3 +234,34 @@ final class PocketEntry {
         self.needsSync = true
     }
 }
+
+/// A checklist that repeats on certain weekdays: school morning, Friday pickup, bedtime.
+@Model
+final class Routine {
+    @Attribute(.unique) var id: UUID
+    var name: String
+    var steps: String           // one step per line
+    var weekdays: String        // comma separated Calendar weekday numbers (1 = Sunday ... 7 = Saturday)
+    var assignee: String
+    var deleted: Bool
+    var updatedAt: Date
+    var needsSync: Bool
+
+    init(id: UUID = UUID(), name: String, steps: String = "", weekdays: String = "2,3,4,5,6", assignee: String = "") {
+        self.id = id
+        self.name = name
+        self.steps = steps
+        self.weekdays = weekdays
+        self.assignee = assignee
+        self.deleted = false
+        self.updatedAt = .now
+        self.needsSync = true
+    }
+
+    var stepList: [String] { steps.split(separator: "\n").map { $0.trimmingCharacters(in: .whitespaces) }.filter { !$0.isEmpty } }
+    var weekdayNumbers: Set<Int> { Set(weekdays.split(separator: ",").compactMap { Int($0.trimmingCharacters(in: .whitespaces)) }) }
+
+    func runs(on date: Date, calendar: Calendar = .current) -> Bool {
+        weekdayNumbers.contains(calendar.component(.weekday, from: date))
+    }
+}
