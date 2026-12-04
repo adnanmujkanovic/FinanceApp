@@ -53,7 +53,7 @@ struct JobScenarioView: View {
                 LabeledContent("Per hour worked", value: "€" + perHourEur.formatted(.number.precision(.fractionLength(1))))
             }
 
-            Section("What it changes at home") {
+            Section {
                 LabeledContent("Free to spend now", value: Money.format(fening: fixed.availableFening))
                 LabeledContent("Free to spend with the job") {
                     Text(Money.format(fening: fixed.availableFening + netFening)).bold().foregroundStyle(.green)
@@ -63,7 +63,7 @@ struct JobScenarioView: View {
                     let months = (loanLeft + netFening - 1) / netFening
                     LabeledContent("Months to clear all loans with it alone", value: "\(months)")
                 }
-            } footer: {
+            } header: { Text("What it changes at home") } footer: {
                 Text("A comparison only. Whether it is worth it also depends on what the hours cost you: sleep, the girls, weekends. Compare the per-hour figure with what an hour at home is worth to you.")
             }
         }
