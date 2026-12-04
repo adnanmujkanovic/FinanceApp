@@ -46,9 +46,7 @@ struct PaydaySection: View {
     }
 
     private func receive(_ s: IncomeSource, haptic: Bool = true) {
-        context.insert(Income(source: s.name, amountFening: s.amountFening, accountID: s.accountID,
-                              memberID: s.memberID ?? UUID(uuidString: currentMemberID)))
-        try? context.save()
+        IncomeReceiver.receive(s, memberID: UUID(uuidString: currentMemberID), in: context)
         if haptic { Haptics.success() }
     }
 }

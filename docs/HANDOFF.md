@@ -13,7 +13,7 @@ Last updated 2026-12-04. Branch: `claude/gifted-clarke-jtortk`. Supabase project
 - Yearly/quarterly planned payments (`everyMonths`, `anchorMonth`), reminders per month.
 - Properties: rent, yearly costs, gross/net yield. Expected money (profit share) with suggested split. Net-worth history chart. Card APR and monthly interest. Budget "fixed costs" card, "free to spend" line on Today, 12-month forecast.
 - Pocket money: ledger (`pocket_entries`), chores with rewards, hub tiles.
-- Savings-only income switch (rent can be kept out of "free to spend").
+- Savings-only income switch (rent can be kept out of "free to spend"), now with an optional goal it feeds when received (`IncomeReceiver`), and a Savings screen (Budget → Savings) with per-month total, saved this year, and months to each goal. Migrations 0026 and 0027 applied.
 - Say it (voice entry), widget items, pickup person, home balance, properties.
 
 ## Manual data fixes done on the server (the app has not made these)
@@ -32,7 +32,7 @@ Last updated 2026-12-04. Branch: `claude/gifted-clarke-jtortk`. Supabase project
 - "Edit properties" freeze: never reproduced; if it happens, ask whether crash or hang and for the Xcode message.
 
 ## Ideas not built yet
-- Routine checklists (school mornings, Friday pickup), "can I spend this?" quick check, B2B job what-if scenario, monthly backup export, rent auto-funding a savings goal, Lock Screen quick-add, reading merchant and amount from bank-card emails.
+- Routine checklists (school mornings, Friday pickup), "can I spend this?" quick check, B2B job what-if scenario, monthly backup export, Lock Screen quick-add, reading merchant and amount from bank-card emails.
 
 ## Conventions
 - User preference: do not ask for permission, just do it. Commit with the Co-Authored-By and Claude-Session trailers, push to the branch above, no PRs unless asked.

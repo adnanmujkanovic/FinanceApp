@@ -736,3 +736,22 @@ final class SavingsOnlyTests: XCTestCase {
         XCTAssertEqual(fixed.savingsFening, 110_000)
     }
 }
+
+@MainActor
+final class IncomeReceiverTests: XCTestCase {
+    func testSavingsOnlyRentFillsItsGoal() throws {
+        let container = try ModelContainer(for: Pot.self, Income.self, IncomeSource.self,
+                                           configurations: ModelConfiguration(isStoredInMemoryOnly: true))
+        let context = container.mainContext
+        let pot = Pot(name: "Athens")
+        context.insert(pot)
+        let rent = IncomeSource(name: "Athens rent", amountFening: 78_000)
+        rent.savingsOnly = true
+        rent.savingsGoalID = pot.id
+        context.insert(rent)
+        IncomeReceiver.receive(rent, memberID: nil, in: context)
+        XCTAssertEqual(pot.balanceFening, 78_000)
+        let incomes = try context.fetch(FetchDescriptor<Income>())
+        XCTAssertEqual(incomes.count, 1)
+    }
+}

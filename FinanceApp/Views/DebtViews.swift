@@ -50,10 +50,7 @@ struct IncomeSourcesSection: View {
     }
 
     private func markReceived(_ s: IncomeSource) {
-        context.insert(Income(source: s.name, amountFening: s.amountFening,
-                              accountID: s.accountID,
-                              memberID: s.memberID ?? UUID(uuidString: currentMemberID)))
-        try? context.save()
+        IncomeReceiver.receive(s, memberID: UUID(uuidString: currentMemberID), in: context)
         Haptics.success()
     }
 }
@@ -72,6 +69,8 @@ struct IncomeSourceEditor: View {
     @State private var accountID: UUID?
     @State private var memberID: UUID?
     @State private var savingsOnly = false
+    @State private var goalID: UUID?
+    @Query(filter: #Predicate<Pot> { !$0.archived }, sort: \Pot.name) private var pots: [Pot]
 
     var body: some View {
         NavigationStack {
@@ -89,6 +88,12 @@ struct IncomeSourceEditor: View {
                 }
                 Section {
                     Toggle("Savings only", isOn: $savingsOnly)
+                    if savingsOnly {
+                        Picker("Save into goal", selection: $goalID) {
+                            Text("No goal").tag(UUID?.none)
+                            ForEach(pots) { Text($0.name).tag(UUID?.some($0.id)) }
+                        }
+                    }
                 } footer: {
                     Text("For money you want to keep, like rent. It still counts as money we have, but not as money to spend: it is left out of \"free to spend\".")
                 }
@@ -104,7 +109,7 @@ struct IncomeSourceEditor: View {
             .onAppear {
                 if let s = source {
                     name = s.name; amount = s.amountFening; day = s.dayOfMonth
-                    accountID = s.accountID; memberID = s.memberID; savingsOnly = s.savingsOnly
+                    accountID = s.accountID; memberID = s.memberID; savingsOnly = s.savingsOnly; goalID = s.savingsGoalID
                 }
             }
         }
@@ -114,12 +119,13 @@ struct IncomeSourceEditor: View {
         let n = name.trimmingCharacters(in: .whitespaces)
         if let s = source {
             s.name = n; s.amountFening = amount; s.dayOfMonth = day
-            s.accountID = accountID; s.memberID = memberID; s.active = true; s.savingsOnly = savingsOnly
+            s.accountID = accountID; s.memberID = memberID; s.active = true; s.savingsOnly = savingsOnly; s.savingsGoalID = savingsOnly ? goalID : nil
             s.updatedAt = .now; s.needsSync = true
         } else {
             let created = IncomeSource(name: n, amountFening: amount, dayOfMonth: day,
                                        accountID: accountID, memberID: memberID)
             created.savingsOnly = savingsOnly
+            created.savingsGoalID = savingsOnly ? goalID : nil
             context.insert(created)
         }
         try? context.save()

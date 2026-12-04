@@ -356,6 +356,8 @@ final class IncomeSource {
     var needsSync: Bool
     /// True for money that is meant to be saved (for example rent): left out of "free to spend".
     var savingsOnly: Bool = false
+    /// The savings goal (Pot id) this income feeds when it is received.
+    var savingsGoalID: UUID?
 
     init(
         id: UUID = UUID(),
