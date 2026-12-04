@@ -2,17 +2,15 @@ import SwiftUI
 import SwiftData
 
 enum AppTab: String, CaseIterable, Identifiable {
-    case today, family, budget, month, entries, settings
+    case today, family, money, me
     var id: String { rawValue }
 
     var title: String {
         switch self {
         case .today: "Today"
         case .family: "Family"
-        case .month: "Spending"
-        case .entries: "Expenses"
-        case .budget: "Budget"
-        case .settings: "Settings"
+        case .money: "Money"
+        case .me: "Me"
         }
     }
 
@@ -20,10 +18,8 @@ enum AppTab: String, CaseIterable, Identifiable {
         switch self {
         case .today: "sun.max"
         case .family: "house"
-        case .month: "calendar"
-        case .entries: "list.bullet"
-        case .budget: "chart.pie"
-        case .settings: "gearshape"
+        case .money: "creditcard"
+        case .me: "person.crop.circle"
         }
     }
 }
@@ -48,8 +44,14 @@ extension EnvironmentValues {
 
 struct FloatingAddButton: ViewModifier {
     @Environment(\.openQuickAdd) private var openQuickAdd
+    @Environment(\.horizontalSizeClass) private var sizeClass
 
+    /// On phones the centre "+" in the tab bar adds; the floating button is only for the wide layout.
     func body(content: Content) -> some View {
+        if sizeClass != .regular { content } else { floating(content) }
+    }
+
+    private func floating(_ content: Content) -> some View {
         content.overlay(alignment: .bottomTrailing) {
             VStack(spacing: 12) {
                 Button { openQuickAdd(QuickAddPrefill(item: "", sayIt: true)) } label: {
@@ -171,19 +173,24 @@ struct RootView: View {
                 screen(tab)
             }
         } else {
-            TabView(selection: $tab) {
+            // All tabs stay alive, so each keeps its place when you switch.
+            ZStack {
                 ForEach(visibleTabs) { t in
                     screen(t)
-                        .tabItem { Label(t.title, systemImage: t.icon) }
-                        .tag(t)
+                        .opacity(tab == t ? 1 : 0)
+                        .allowsHitTesting(tab == t)
+                        .accessibilityHidden(tab != t)
                 }
+            }
+            .safeAreaInset(edge: .bottom, spacing: 0) {
+                PhoneTabBar(tabs: visibleTabs, selection: $tab) { quickAdd = $0 }
             }
         }
     }
 
-    /// A phone set to "hide money" shows no spending, expenses or budget tabs; the data stays in sync underneath.
+    /// A phone set to "hide money" shows no Money tab; the data stays in sync underneath.
     private var visibleTabs: [AppTab] {
-        hideMoney ? AppTab.allCases.filter { ![.month, .entries, .budget].contains($0) } : AppTab.allCases
+        hideMoney ? AppTab.allCases.filter { $0 != .money } : AppTab.allCases
     }
 
     @ViewBuilder
@@ -191,10 +198,8 @@ struct RootView: View {
         switch t {
         case .today: TodayView()
         case .family: FamilyHubView()
-        case .month: MonthView()
-        case .entries: EntriesView()
-        case .budget: BudgetView()
-        case .settings: SettingsView()
+        case .money: MoneyTabView()
+        case .me: SettingsView()
         }
     }
 
@@ -206,6 +211,93 @@ struct RootView: View {
                 .padding(.top, 6)
                 .transition(.move(edge: .top).combined(with: .opacity))
         }
+    }
+}
+
+// MARK: - Phone tab bar
+
+/// Today, Family, a centre "+", Money, Me. Tap "+" to add; press and hold to say it.
+struct PhoneTabBar: View {
+    let tabs: [AppTab]
+    @Binding var selection: AppTab
+    let openAdd: (QuickAddPrefill) -> Void
+
+    var body: some View {
+        let half = (tabs.count + 1) / 2
+        HStack(alignment: .top, spacing: 0) {
+            ForEach(tabs.prefix(half)) { tabButton($0) }
+            addButton
+            ForEach(tabs.dropFirst(half)) { tabButton($0) }
+        }
+        .padding(.top, 8)
+        .frame(maxWidth: .infinity)
+        .background(
+            UnevenRoundedRectangle(topLeadingRadius: 26, topTrailingRadius: 26, style: .continuous)
+                .fill(Palette.card)
+                .shadow(color: .black.opacity(0.08), radius: 8, y: -2)
+                .ignoresSafeArea(edges: .bottom)
+        )
+    }
+
+    private func tabButton(_ t: AppTab) -> some View {
+        let on = selection == t
+        return Button {
+            Haptics.tap()
+            selection = t
+        } label: {
+            VStack(spacing: 3) {
+                Image(systemName: on ? t.icon + ".fill" : t.icon).font(.system(size: 22))
+                Text(t.title).font(.caption2.weight(on ? .heavy : .semibold))
+            }
+            .foregroundStyle(on ? Palette.forest : Palette.muted)
+            .frame(maxWidth: .infinity, minHeight: 48)
+        }
+        .buttonStyle(.plain)
+        .accessibilityAddTraits(on ? .isSelected : [])
+    }
+
+    private var addButton: some View {
+        Image(systemName: "plus")
+            .font(.system(size: 26, weight: .bold))
+            .foregroundStyle(.white)
+            .frame(width: 54, height: 54)
+            .background(RoundedRectangle(cornerRadius: 18, style: .continuous).fill(Palette.terracotta))
+            .shadow(color: Palette.terracotta.opacity(0.35), radius: 8, y: 4)
+            .offset(y: -14)
+            .frame(maxWidth: .infinity, minHeight: 48)
+            .contentShape(Rectangle())
+            .onTapGesture { Haptics.tap(); openAdd(QuickAddPrefill(item: "")) }
+            .onLongPressGesture(minimumDuration: 0.4) { Haptics.success(); openAdd(QuickAddPrefill(item: "", sayIt: true)) }
+            .accessibilityElement()
+            .accessibilityLabel("Add expense")
+            .accessibilityAddTraits(.isButton)
+            .accessibilityAction(named: "Say it") { openAdd(QuickAddPrefill(item: "", sayIt: true)) }
+            .accessibilityAction { openAdd(QuickAddPrefill(item: "")) }
+    }
+}
+
+/// Spending, expenses and budget in one tab instead of three.
+struct MoneyTabView: View {
+    enum Part: String, CaseIterable, Identifiable {
+        case spending = "Spending", expenses = "Expenses", budget = "Budget"
+        var id: String { rawValue }
+    }
+    @State private var part: Part = .spending
+
+    var body: some View {
+        VStack(spacing: 0) {
+            Picker("Money", selection: $part) {
+                ForEach(Part.allCases) { Text($0.rawValue).tag($0) }
+            }
+            .pickerStyle(.segmented)
+            .padding(.horizontal, 16).padding(.vertical, 8)
+            switch part {
+            case .spending: MonthView()
+            case .expenses: EntriesView()
+            case .budget: BudgetView()
+            }
+        }
+        .sandBackground()
     }
 }
 

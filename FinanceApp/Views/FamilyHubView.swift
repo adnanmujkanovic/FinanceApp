@@ -109,6 +109,7 @@ struct FamilyHubView: View {
             }
             .background(Color(.systemGroupedBackground))
             .navigationTitle("Family")
+            .sandBackground()
             .task { await advisor.refresh() }
         }
     }

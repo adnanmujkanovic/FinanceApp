@@ -100,27 +100,63 @@ struct TodayView: View {
         i.allDay ? "All day" : i.start.formatted(date: .omitted, time: .shortened)
     }
 
-    @ViewBuilder private var familyDay: some View {
+    // MARK: Timeline
+
+    /// Today's events in time order, then the bills due soon, each on one line with its own action.
+    @ViewBuilder private var dayTimeline: some View {
         Section {
-            if todaysEvents.isEmpty {
-                NavigationLink { FamilyCalendarView() } label: {
-                    Label("Nothing planned today", systemImage: "calendar").foregroundStyle(.secondary)
+            if todaysEvents.isEmpty && (hideMoney || dueBills.isEmpty) {
+                TimelineRow(time: "Today") {
+                    Label("Nothing planned today", systemImage: "calendar").foregroundStyle(Palette.muted)
                 }
+                .listRowSeparator(.hidden).listRowBackground(Color.clear).listRowInsets(EdgeInsets(top: 0, leading: 12, bottom: 0, trailing: 12))
             }
             ForEach(todaysEvents) { i in
-                NavigationLink { FamilyCalendarView() } label: {
-                    HStack(spacing: 12) {
-                        Image(systemName: i.symbol).font(.title3).foregroundStyle(i.tint).frame(width: 28)
-                        VStack(alignment: .leading, spacing: 2) {
-                            Text(i.title).font(.body.weight(.semibold))
-                            Text([eventTime(i), i.kids.joined(separator: ", "), i.driver.map { "\($0) takes them" } ?? "", i.pickup.map { "\($0) brings them home" } ?? "", i.location]
-                                .filter { !$0.isEmpty }.joined(separator: " · "))
-                                .font(.caption).foregroundStyle(.secondary).lineLimit(2)
+                TimelineRow(time: i.allDay ? "All day" : i.start.formatted(date: .omitted, time: .shortened), tint: i.tint) {
+                    NavigationLink { FamilyCalendarView() } label: {
+                        HStack(spacing: 10) {
+                            Image(systemName: i.symbol).foregroundStyle(i.tint).frame(width: 24)
+                            VStack(alignment: .leading, spacing: 2) {
+                                Text(i.title).font(.subheadline.weight(.bold))
+                                let detail = [i.kids.joined(separator: ", "), i.driver.map { "\($0) takes them" } ?? "", i.pickup.map { "\($0) brings them home" } ?? "", i.location]
+                                    .filter { !$0.isEmpty }.joined(separator: " · ")
+                                if !detail.isEmpty { Text(detail).font(.caption).foregroundStyle(Palette.muted).lineLimit(2) }
+                            }
                         }
                     }
+                    .buttonStyle(.plain)
+                }
+                .listRowSeparator(.hidden).listRowBackground(Color.clear).listRowInsets(EdgeInsets(top: 0, leading: 12, bottom: 0, trailing: 12))
+            }
+            if !hideMoney {
+                ForEach(dueBills) { b in
+                    TimelineRow(time: "Due", tint: Palette.terracotta) {
+                        HStack(spacing: 8) {
+                            VStack(alignment: .leading, spacing: 2) {
+                                Text(b.name).font(.subheadline.weight(.bold))
+                                Text("\(PlannedMath.cadence(b)) · \(Money.format(fening: b.amountFening))")
+                                    .font(.caption).foregroundStyle(Palette.muted)
+                            }
+                            Spacer(minLength: 4)
+                            Button {
+                                BillStore.markPaid(b, memberID: UUID(uuidString: currentMemberID), in: context)
+                                Haptics.success()
+                            } label: {
+                                Text("Paid").font(.footnote.weight(.heavy)).foregroundStyle(.white)
+                                    .padding(.horizontal, 14).frame(minHeight: 44)
+                                    .background(Capsule().fill(Palette.terracotta))
+                            }
+                            .buttonStyle(.plain)
+                        }
+                    }
+                    .listRowSeparator(.hidden).listRowBackground(Color.clear).listRowInsets(EdgeInsets(top: 0, leading: 12, bottom: 0, trailing: 12))
                 }
             }
-        } header: { Label("On today", systemImage: "calendar") }
+        } header: { Label("Your day", systemImage: "clock").foregroundStyle(Palette.muted) }
+    }
+
+    @ViewBuilder private var familyDay: some View {
+        dayTimeline
 
         Section {
             if openTasks.isEmpty {
@@ -168,7 +204,7 @@ struct TodayView: View {
     var body: some View {
         NavigationStack {
             List {
-                if !hideMoney { Section { hero.listRowInsets(EdgeInsets()).listRowBackground(Color.clear) } }
+                if !hideMoney { Section { hero.listRowInsets(EdgeInsets(top: 4, leading: 16, bottom: 4, trailing: 16)).listRowBackground(Color.clear) } }
 
                 familyDay
 
@@ -179,26 +215,6 @@ struct TodayView: View {
                 RoutinesTodaySection()
 
                 if !hideMoney { PaydaySection() }
-
-                if !hideMoney && !dueBills.isEmpty {
-                    Section("Bills due soon") {
-                        ForEach(dueBills) { b in
-                            HStack {
-                                VStack(alignment: .leading) {
-                                    Text(b.name)
-                                    Text("\(PlannedMath.cadence(b)) · \(Money.format(fening: b.amountFening))")
-                                        .font(.caption).foregroundStyle(.secondary)
-                                }
-                                Spacer()
-                                Button("Mark paid") {
-                                    BillStore.markPaid(b, memberID: UUID(uuidString: currentMemberID), in: context)
-                                    Haptics.success()
-                                }
-                                .buttonStyle(.bordered).controlSize(.small)
-                            }
-                        }
-                    }
-                }
 
                 if !hideMoney { Section("Today") {
                     if todays.isEmpty {
@@ -224,40 +240,36 @@ struct TodayView: View {
                 } }
             }
             .navigationTitle("Today")
+            .sandBackground()
             .task { phone.refreshStatus() }
             .refreshable { await sync.syncNow() }
             .sheet(item: $editing) { EditExpenseView(expense: $0) }
         }
-        .floatingAddButton()
     }
 
     private var hero: some View {
-        VStack(alignment: .leading, spacing: 8) {
-            HStack(alignment: .firstTextBaseline) {
+        HStack(spacing: 16) {
+            RingGauge(progress: allowance > 0 ? Double(spentToday) / Double(allowance) : 0,
+                      centerTop: "\(daysLeft)", centerBottom: daysLeft == 1 ? "day left" : "days left")
+            VStack(alignment: .leading, spacing: 4) {
+                Text(monthBudget > 0 ? "Left to spend today" : "Spent today")
+                    .font(.footnote.weight(.semibold)).foregroundStyle(Palette.muted)
+                Text(Money.format(fening: monthBudget > 0 ? leftToday : spentToday))
+                    .font(.system(size: 34, weight: .heavy, design: .rounded))
+                    .foregroundStyle(monthBudget > 0 && leftToday < 0 ? Palette.terracotta : Palette.ink)
+                    .lineLimit(1).minimumScaleFactor(0.5)
                 if monthBudget > 0 {
-                    Text("Left today").font(.footnote).foregroundStyle(.secondary)
-                    Spacer()
-                    Text(Money.format(fening: leftToday))
-                        .font(.system(size: 22, weight: .bold, design: .rounded))
-                        .foregroundStyle(leftToday < 0 ? Color.red : Color.primary)
-                } else {
-                    Text("Spent today").font(.footnote).foregroundStyle(.secondary)
-                    Spacer()
-                    Text(Money.format(fening: spentToday))
-                        .font(.system(size: 22, weight: .bold, design: .rounded))
+                    Text("\(Money.format(fening: spentToday)) spent today")
+                        .font(.caption).foregroundStyle(Palette.muted)
+                    if let free = freeToSpend {
+                        Text(free >= 0 ? "About \(Money.format(fening: free)) free this month after fixed costs"
+                                       : "\(Money.format(fening: -free)) over what is free after fixed costs")
+                            .font(.caption.weight(.semibold))
+                            .foregroundStyle(free >= 0 ? Palette.forest : Palette.terracotta)
+                    }
                 }
             }
-            .lineLimit(1).minimumScaleFactor(0.6)
-            if monthBudget > 0 {
-                if allowance > 0 { BudgetBar(progress: Double(spentToday) / Double(allowance)) }
-                if let free = freeToSpend {
-                    Text(free >= 0 ? "After fixed costs about \(Money.format(fening: free)) is free to spend this month"
-                                   : "Spending is \(Money.format(fening: -free)) over what is free after fixed costs")
-                        .font(.caption.weight(.semibold)).foregroundStyle(free >= 0 ? Color.green : Color.red)
-                }
-                Text("\(Money.format(fening: spentToday)) spent today · \(Money.format(fening: spentMonth)) of \(Money.format(fening: monthBudget)) this month · \(daysLeft) days left")
-                    .font(.caption).foregroundStyle(.secondary)
-            }
+            Spacer(minLength: 0)
         }
         .card()
     }

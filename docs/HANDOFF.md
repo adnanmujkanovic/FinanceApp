@@ -19,6 +19,12 @@ Last updated 2026-12-04. Branch: `claude/gifted-clarke-jtortk`. Supabase project
 - Savings-only income switch (rent can be kept out of "free to spend"), now with an optional goal it feeds when received (`IncomeReceiver`), and a Savings screen (Budget → Savings) with per-month total, saved this year, and months to each goal. Migrations 0026 and 0027 applied.
 - Say it (voice entry), widget items, pickup person, home balance, properties.
 
+## Redesign "F, day timeline" (built 2026-12-04, uncompiled)
+- `Palette` (sand, cream card, forest green, terracotta for what needs you), `RingGauge`, `TimelineRow`, `sandBackground()` in `Theme.swift`; accent colour is now forest green.
+- Today: ring + "left to spend" hero, then a "Your day" timeline (events in time order, bills due with a "Paid" button), then tasks, shopping, evening, routines, payday, spent today.
+- Tabs: Today, Family, centre "+" (tap add, long press say it), Money (Spending/Expenses/Budget segmented), Me (settings). Wide screens keep the sidebar and the floating button.
+- Mockups: https://claude.ai/artifact/JsLXPcKifFS2fYSCNR3VGZ (options D/E/F, dual-screen boards). To polish after building: child screens inside Money keep their own nav bars; other list screens still use system colours.
+
 ## Manual data fixes done on the server (the app has not made these)
 - 2026-12-03 "Kes" 50 KM on Intesa marked transfer + 50 KM income into Cash wallet.
 - 2026-12-04 expense "Pocket money (daughter)" 30 KM from Cash wallet (category Kids and school). Not yet in the pocket-money ledger because no child goal exists and it is not known which daughter.

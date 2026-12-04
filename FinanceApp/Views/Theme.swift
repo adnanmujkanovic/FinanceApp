@@ -17,7 +17,7 @@ struct CardModifier: ViewModifier {
         content
             .padding(16)
             .frame(maxWidth: .infinity, alignment: .leading)
-            .background(RoundedRectangle(cornerRadius: 18, style: .continuous).fill(Color(.secondarySystemGroupedBackground)))
+            .background(RoundedRectangle(cornerRadius: 20, style: .continuous).fill(Palette.card))
     }
 }
 
@@ -27,6 +27,83 @@ extension View {
     /// Keeps content readable on wide screens (iPad, split view): centered, at most ~640pt.
     func readableWidth(_ max: CGFloat = 640) -> some View {
         frame(maxWidth: max).frame(maxWidth: .infinity)
+    }
+}
+
+/// The "day timeline" look: warm sand background, cream cards, forest green, terracotta for what needs you.
+enum Palette {
+    static let sand = dynamic(0xEFE6D2, 0x16201B)
+    static let card = dynamic(0xFBF6EA, 0x1F2B25)
+    static let ink = dynamic(0x1E3A2F, 0xEAF1EC)
+    static let muted = dynamic(0x6B7A6F, 0xA0B0A6)
+    static let forest = dynamic(0x2F6B4F, 0x6FBF93)
+    static let terracotta = dynamic(0xC2613A, 0xE08A63)
+    static let line = dynamic(0xD8CBAE, 0x33443B)
+
+    private static func ui(_ hex: UInt32) -> UIColor {
+        UIColor(red: CGFloat((hex >> 16) & 0xFF) / 255, green: CGFloat((hex >> 8) & 0xFF) / 255,
+                blue: CGFloat(hex & 0xFF) / 255, alpha: 1)
+    }
+    private static func dynamic(_ light: UInt32, _ dark: UInt32) -> Color {
+        Color(UIColor { $0.userInterfaceStyle == .dark ? ui(dark) : ui(light) })
+    }
+}
+
+extension View {
+    /// Sand screen background that also works behind lists.
+    func sandBackground() -> some View {
+        scrollContentBackground(.hidden).background(Palette.sand.ignoresSafeArea())
+    }
+}
+
+/// Progress ring: the share of today's allowance already spent, with days left in the middle.
+struct RingGauge: View {
+    let progress: Double
+    let centerTop: String
+    let centerBottom: String
+    var size: CGFloat = 96
+
+    private var tint: Color { progress > 1 ? Palette.terracotta : Palette.forest }
+
+    var body: some View {
+        ZStack {
+            Circle().stroke(Palette.line, lineWidth: 10)
+            Circle().trim(from: 0, to: max(0.02, min(1, progress)))
+                .stroke(tint, style: StrokeStyle(lineWidth: 10, lineCap: .round))
+                .rotationEffect(.degrees(-90))
+            VStack(spacing: 0) {
+                Text(centerTop).font(.system(size: size * 0.28, weight: .heavy, design: .rounded))
+                Text(centerBottom).font(.caption2).foregroundStyle(Palette.muted)
+            }
+        }
+        .frame(width: size, height: size)
+        .accessibilityHidden(true)
+    }
+}
+
+/// One entry on the day timeline: time, a dot on the vertical line, then the card.
+struct TimelineRow<Content: View>: View {
+    let time: String
+    var tint: Color = Palette.forest
+    @ViewBuilder var content: Content
+
+    var body: some View {
+        HStack(spacing: 10) {
+            Text(time)
+                .font(.caption.weight(.bold)).foregroundStyle(Palette.muted)
+                .frame(width: 52, alignment: .trailing).lineLimit(1).minimumScaleFactor(0.7)
+            ZStack {
+                Rectangle().fill(Palette.line).frame(width: 2)
+                Circle().fill(tint).frame(width: 12, height: 12)
+                    .overlay(Circle().stroke(Palette.sand, lineWidth: 3).frame(width: 18, height: 18))
+            }
+            .frame(width: 18)
+            content
+                .padding(10)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .background(RoundedRectangle(cornerRadius: 18, style: .continuous).fill(Palette.card))
+                .padding(.vertical, 5)
+        }
     }
 }
 
