@@ -250,12 +250,13 @@ struct TodayView: View {
     private var hero: some View {
         HStack(spacing: 16) {
             RingGauge(progress: allowance > 0 ? Double(spentToday) / Double(allowance) : 0,
-                      centerTop: "\(daysLeft)", centerBottom: daysLeft == 1 ? "day left" : "days left")
+                      centerTop: "\(daysLeft)", centerBottom: daysLeft == 1 ? "day left" : "days left",
+                      accessibilityText: monthBudget > 0 ? "\(Money.format(fening: spentToday)) of \(Money.format(fening: allowance)) spent today, \(daysLeft) days left" : "\(daysLeft) days left")
             VStack(alignment: .leading, spacing: 4) {
                 Text(monthBudget > 0 ? "Left to spend today" : "Spent today")
                     .font(.footnote.weight(.semibold)).foregroundStyle(Palette.muted)
                 Text(Money.format(fening: monthBudget > 0 ? leftToday : spentToday))
-                    .font(.system(size: 34, weight: .heavy, design: .rounded))
+                    .font(.system(.largeTitle, design: .rounded, weight: .heavy))
                     .foregroundStyle(monthBudget > 0 && leftToday < 0 ? Palette.terracotta : Palette.ink)
                     .lineLimit(1).minimumScaleFactor(0.5)
                 if monthBudget > 0 {

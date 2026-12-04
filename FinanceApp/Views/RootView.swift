@@ -186,6 +186,7 @@ struct RootView: View {
                 ForEach(visibleTabs) { t in
                     screen(t)
                         .opacity(tab == t ? 1 : 0)
+                        .animation(.easeOut(duration: 0.15), value: tab)
                         .allowsHitTesting(tab == t)
                         .accessibilityHidden(tab != t)
                 }
@@ -255,7 +256,7 @@ struct PhoneTabBar: View {
             selection = t
         } label: {
             VStack(spacing: 3) {
-                Image(systemName: on ? t.icon + ".fill" : t.icon).font(.system(size: 22))
+                Image(systemName: on ? t.icon + ".fill" : t.icon).font(.title3)
                 Text(t.title).font(.caption2.weight(on ? .heavy : .semibold))
             }
             .foregroundStyle(on ? Palette.forest : Palette.muted)
@@ -265,23 +266,27 @@ struct PhoneTabBar: View {
         .accessibilityAddTraits(on ? .isSelected : [])
     }
 
+    /// Tap adds an expense; press and hold for voice or a receipt photo.
     private var addButton: some View {
-        Image(systemName: "plus")
-            .font(.system(size: 26, weight: .bold))
-            .foregroundStyle(.white)
-            .frame(width: 54, height: 54)
-            .background(RoundedRectangle(cornerRadius: 18, style: .continuous).fill(Palette.terracotta))
-            .shadow(color: Palette.terracotta.opacity(0.35), radius: 8, y: 4)
-            .offset(y: -14)
-            .frame(maxWidth: .infinity, minHeight: 48)
-            .contentShape(Rectangle())
-            .onTapGesture { Haptics.tap(); openAdd(QuickAddPrefill(item: "")) }
-            .onLongPressGesture(minimumDuration: 0.4) { Haptics.success(); openAdd(QuickAddPrefill(item: "", sayIt: true)) }
-            .accessibilityElement()
-            .accessibilityLabel("Add expense")
-            .accessibilityAddTraits(.isButton)
-            .accessibilityAction(named: "Say it") { openAdd(QuickAddPrefill(item: "", sayIt: true)) }
-            .accessibilityAction { openAdd(QuickAddPrefill(item: "")) }
+        Menu {
+            Button { openAdd(QuickAddPrefill(item: "", sayIt: true)) } label: { Label("Say it", systemImage: "mic.fill") }
+            Button { openAdd(QuickAddPrefill(item: "")) } label: { Label("Type it", systemImage: "keyboard") }
+        } label: {
+            Image(systemName: "plus")
+                .font(.title.weight(.bold))
+                .foregroundStyle(.white)
+                .frame(width: 54, height: 54)
+                .background(RoundedRectangle(cornerRadius: 18, style: .continuous).fill(Palette.terracotta))
+                .shadow(color: Palette.terracotta.opacity(0.35), radius: 8, y: 4)
+                .offset(y: -14)
+                .frame(maxWidth: .infinity, minHeight: 48)
+        } primaryAction: {
+            Haptics.tap()
+            openAdd(QuickAddPrefill(item: ""))
+        }
+        .accessibilityLabel("Add expense")
+        .accessibilityHint("Press and hold for voice entry")
+        .sensoryFeedback(.selection, trigger: selection)
     }
 }
 

@@ -62,6 +62,7 @@ struct RingGauge: View {
     let centerTop: String
     let centerBottom: String
     var size: CGFloat = 96
+    var accessibilityText: String = ""
 
     private var tint: Color { progress > 1 ? Palette.terracotta : Palette.forest }
 
@@ -71,13 +72,15 @@ struct RingGauge: View {
             Circle().trim(from: 0, to: max(0.02, min(1, progress)))
                 .stroke(tint, style: StrokeStyle(lineWidth: 10, lineCap: .round))
                 .rotationEffect(.degrees(-90))
+                .animation(.smooth, value: progress)
             VStack(spacing: 0) {
                 Text(centerTop).font(.system(size: size * 0.28, weight: .heavy, design: .rounded))
                 Text(centerBottom).font(.caption2).foregroundStyle(Palette.muted)
             }
         }
         .frame(width: size, height: size)
-        .accessibilityHidden(true)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(accessibilityText.isEmpty ? "\(centerTop) \(centerBottom)" : accessibilityText)
     }
 }
 
@@ -104,6 +107,8 @@ struct TimelineRow<Content: View>: View {
                 .background(RoundedRectangle(cornerRadius: 18, style: .continuous).fill(Palette.card))
                 .padding(.vertical, 5)
         }
+        .accessibilityElement(children: .contain)
+        .accessibilityLabel(time)
     }
 }
 

@@ -83,7 +83,7 @@ struct MonthView: View {
         VStack(alignment: .leading, spacing: 8) {
             Text("Spent").font(.subheadline).foregroundStyle(.secondary)
             Text(Money.format(fening: totalSpent))
-                .font(.system(size: 36, weight: .bold, design: .rounded))
+                .font(.system(.largeTitle, design: .rounded, weight: .bold))
                 .minimumScaleFactor(0.6).lineLimit(1)
             if let change = changeVsLastMonth {
                 Text("\(change >= 0 ? "+" : "")\(change)% vs \(cal.date(byAdding: .month, value: -1, to: month)!.formatted(.dateTime.month(.wide)))")

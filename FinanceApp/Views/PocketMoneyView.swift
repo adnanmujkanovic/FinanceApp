@@ -58,7 +58,7 @@ struct PocketMoneyView: View {
         VStack(alignment: .leading, spacing: 8) {
             Text("\(pot.owner) has").font(.footnote.weight(.heavy)).foregroundStyle(Color.black.opacity(0.6))
             Text(Money.format(fening: pot.balanceFening))
-                .font(.system(size: 44, weight: .heavy, design: .rounded)).foregroundStyle(Color.black.opacity(0.85))
+                .font(.system(.largeTitle, design: .rounded, weight: .heavy)).foregroundStyle(Color.black.opacity(0.85))
                 .lineLimit(1).minimumScaleFactor(0.5)
             if pot.targetFening > 0 {
                 BudgetBar(progress: Double(pot.balanceFening) / Double(pot.targetFening), tint: .black.opacity(0.75))

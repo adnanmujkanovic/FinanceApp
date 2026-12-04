@@ -137,7 +137,7 @@ struct FamilyHubView: View {
                     }
                 }
                 Text(title).font(.subheadline.weight(.heavy))
-                Text(detail).font(.caption).foregroundStyle(Palette.muted).lineLimit(1)
+                Text(detail).font(.caption).foregroundStyle(Palette.muted).lineLimit(2)
             }
             .card()
         }

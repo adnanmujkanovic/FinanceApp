@@ -100,7 +100,7 @@ struct QuickAddSheet: View {
 
             // Amount
             Text("\(amount.display) \(currencyLabel)")
-                .font(.system(size: 48, weight: .semibold, design: .rounded))
+                .font(.system(.largeTitle, design: .rounded, weight: .semibold)).dynamicTypeSize(...DynamicTypeSize.accessibility1)
                 .monospacedDigit()
                 .frame(maxWidth: .infinity)
                 .padding(.top, 4)
