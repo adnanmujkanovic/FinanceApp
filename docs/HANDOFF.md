@@ -1,0 +1,40 @@
+# Handoff notes (read this first in a new session)
+
+Last updated 2026-12-04. Branch: `claude/gifted-clarke-jtortk`. Supabase project `avyrslhwefiehmuykkjc`.
+
+## State of the work
+- All Swift written since the "family hub" pivot is **uncompiled** (no Swift toolchain in the cloud container). First job on the laptop: `git pull`, `xcodegen generate`, build in Xcode, fix errors, run the tests.
+- Migrations 0020-0026 are applied live and in `supabase/migrations`.
+- Edge functions deployed: advise, categorize (tool_choice auto, v12), notify, interpret.
+
+## Built recently (needs testing in the app)
+- Payday card on Today (one tap "Received", optional auto-record).
+- Cash wallet: ATM withdrawals are transfers (label `transfer`), not spending; `CashTransfer.sync` runs when the app opens and credits the "Cash wallet" account (income id == expense id).
+- Yearly/quarterly planned payments (`everyMonths`, `anchorMonth`), reminders per month.
+- Properties: rent, yearly costs, gross/net yield. Expected money (profit share) with suggested split. Net-worth history chart. Card APR and monthly interest. Budget "fixed costs" card, "free to spend" line on Today, 12-month forecast.
+- Pocket money: ledger (`pocket_entries`), chores with rewards, hub tiles.
+- Savings-only income switch (rent can be kept out of "free to spend").
+- Say it (voice entry), widget items, pickup person, home balance, properties.
+
+## Manual data fixes done on the server (the app has not made these)
+- 2026-12-03 "Kes" 50 KM on Intesa marked transfer + 50 KM income into Cash wallet.
+- 2026-12-04 expense "Pocket money (daughter)" 30 KM from Cash wallet (category Kids and school). Not yet in the pocket-money ledger because no child goal exists and it is not known which daughter.
+- 36 uncategorized expenses categorized by merchant keyword; about 90 remain (bank codes, standing orders, references).
+
+## Open items
+- Create a savings goal per daughter with her name as owner (Budget → Savings goals) so Pocket money works; then add the 30 KM to the right child.
+- Decide which income sources are "savings only" (the two rents?) and switch it on.
+- "Doner" 20 KM on 2026-12-04 has no account (cash or card?).
+- Card 1105 (Uniqa 80.50 KM) account unknown; card APR values not entered.
+- APNs push needs secrets in Supabase: APNS_KEY_P8, APNS_KEY_ID, APNS_TEAM_ID=UWLH283JYH, APNS_BUNDLE_ID=com.adnan0505.financeapp.
+- Add wife to the household / TestFlight, then disable sign-ups.
+- ASA loan balance (12,690.50) check; Intesa/BBI statements after October; 17 held bank lines.
+- "Edit properties" freeze: never reproduced; if it happens, ask whether crash or hang and for the Xcode message.
+
+## Ideas not built yet
+- Routine checklists (school mornings, Friday pickup), "can I spend this?" quick check, B2B job what-if scenario, monthly backup export, rent auto-funding a savings goal, Lock Screen quick-add, reading merchant and amount from bank-card emails.
+
+## Conventions
+- User preference: do not ask for permission, just do it. Commit with the Co-Authored-By and Claude-Session trailers, push to the branch above, no PRs unless asked.
+- Sync pattern for a new SwiftData model: model + DTO + pushTable/pullTable (SyncEngine) + Backup + Household reset + Persistence schema (ExpenseStore) + `SyncFlagged`/`Identifiable`; synthesized Codable drops nil optionals, so encode nullable fields explicitly.
+- Money is fening integers; BAM/EUR 1.95583; household id `e74da5a4-10ab-4884-bf15-a0fc0a7741c8`.
