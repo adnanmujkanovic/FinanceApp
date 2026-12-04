@@ -190,6 +190,7 @@ struct RootView: View {
                         .accessibilityHidden(tab != t)
                 }
             }
+            .contentMargins(.bottom, 28, for: .scrollContent)
             .safeAreaInset(edge: .bottom, spacing: 0) {
                 PhoneTabBar(tabs: visibleTabs, selection: $tab) { quickAdd = $0 }
             }

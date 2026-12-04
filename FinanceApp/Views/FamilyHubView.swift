@@ -87,7 +87,7 @@ struct FamilyHubView: View {
                         VStack(alignment: .leading, spacing: 8) {
                             hubTitle("Advisor", icon: "sparkles", tint: .purple)
                             Text(advisor.latest?.summary ?? "Ask Claude where the money goes, how to repay the cards and how to split your income.")
-                                .font(.subheadline).foregroundStyle(.secondary).lineLimit(4)
+                                .font(.subheadline).foregroundStyle(Palette.muted).lineLimit(6)
                                 .multilineTextAlignment(.leading)
                         }
                         .card()
@@ -95,6 +95,7 @@ struct FamilyHubView: View {
                     .buttonStyle(.plain)
                 }
                 .padding(16)
+                .padding(.bottom, 24)
                 .readableWidth()
             }
             .navigationTitle("Family")
