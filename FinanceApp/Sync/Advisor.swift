@@ -56,6 +56,46 @@ final class AdvisorService {
         loaded = true
     }
 
+    struct Exchange: Identifiable {
+        let id = UUID()
+        let question: String
+        var answer: String?
+        var failed = false
+    }
+
+    /// Questions asked this session, newest last.
+    private(set) var exchanges: [Exchange] = []
+    private(set) var isAsking = false
+
+    /// "Where did I mess up yesterday?" Claude reads the snapshot and the last weeks of spending and answers.
+    func ask(_ question: String) async {
+        let q = question.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !q.isEmpty, !isAsking, let hid = auth.householdID else { return }
+        isAsking = true
+        let history = exchanges.compactMap { e in e.answer.map { ["q": e.question, "a": $0] } }
+        exchanges.append(Exchange(question: q))
+        let index = exchanges.count - 1
+        defer { isAsking = false }
+        do {
+            let token = try await auth.validAccessToken()
+            let day = DateFormatter()
+            day.dateFormat = "yyyy-MM-dd"
+            day.locale = Locale(identifier: "en_US_POSIX")
+            let payload: [String: Any] = [
+                "household_id": hid.uuidString.lowercased(), "question": q,
+                "today": day.string(from: .now), "history": history,
+            ]
+            let data = try await SupabaseAPI.send("POST", path: "functions/v1/ask",
+                                                  body: try JSONSerialization.data(withJSONObject: payload), token: token)
+            let answer = (try JSONSerialization.jsonObject(with: data) as? [String: Any])?["answer"] as? String
+            exchanges[index].answer = answer ?? "No answer came back."
+            exchanges[index].failed = answer == nil
+        } catch {
+            exchanges[index].answer = error.localizedDescription
+            exchanges[index].failed = true
+        }
+    }
+
     /// Asks Claude for a fresh review (takes up to about half a minute) and shows it.
     func generate() async {
         guard !isWorking, let hid = auth.householdID else { return }

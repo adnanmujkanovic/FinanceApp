@@ -2,6 +2,15 @@ import SwiftUI
 
 struct AdvisorView: View {
     @Environment(AdvisorService.self) private var advisor
+    @State private var question = ""
+    @FocusState private var asking: Bool
+
+    private static let suggestions = [
+        "Where did I mess up yesterday?",
+        "What did we spend most on this week?",
+        "Which small buys are adding up?",
+        "Can I afford 200 KM for something fun this month?",
+    ]
 
     private func icon(_ kind: String) -> (name: String, color: Color) {
         switch kind {
@@ -15,9 +24,63 @@ struct AdvisorView: View {
         }
     }
 
+    private var askSection: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            Label("Ask Claude", systemImage: "bubble.left.and.text.bubble.right").font(.headline).foregroundStyle(Palette.forest)
+            ScrollView(.horizontal, showsIndicators: false) {
+                HStack(spacing: 8) {
+                    ForEach(Self.suggestions, id: \.self) { s in
+                        Button { send(s) } label: {
+                            Text(s).font(.footnote.weight(.semibold)).padding(.horizontal, 12).frame(minHeight: 44)
+                                .background(Capsule().fill(Palette.forest.opacity(0.12))).foregroundStyle(Palette.forest)
+                        }
+                        .buttonStyle(.plain).disabled(advisor.isAsking)
+                    }
+                }
+            }
+            ForEach(advisor.exchanges) { e in
+                VStack(alignment: .leading, spacing: 6) {
+                    Text(e.question).font(.subheadline.weight(.heavy))
+                    if let a = e.answer {
+                        Text(a).font(.subheadline).foregroundStyle(e.failed ? Palette.terracotta : Palette.ink)
+                            .textSelection(.enabled)
+                    } else {
+                        HStack(spacing: 8) { ProgressView(); Text("Reading your spending…").foregroundStyle(Palette.muted) }
+                            .font(.subheadline)
+                    }
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .padding(12).background(RoundedRectangle(cornerRadius: 16, style: .continuous).fill(Palette.sand))
+            }
+            HStack(spacing: 8) {
+                TextField("Ask about your money…", text: $question, axis: .vertical)
+                    .lineLimit(1...3).focused($asking).submitLabel(.send).onSubmit { send(question) }
+                    .padding(.horizontal, 14).padding(.vertical, 10)
+                    .background(RoundedRectangle(cornerRadius: 16, style: .continuous).fill(Palette.sand))
+                Button { send(question) } label: {
+                    Image(systemName: "arrow.up.circle.fill").font(.system(size: 34))
+                        .foregroundStyle(question.trimmingCharacters(in: .whitespaces).isEmpty || advisor.isAsking ? Palette.line : Palette.forest)
+                        .frame(width: 44, height: 44)
+                }
+                .disabled(question.trimmingCharacters(in: .whitespaces).isEmpty || advisor.isAsking)
+                .accessibilityLabel("Send question")
+            }
+        }
+        .card()
+    }
+
+    private func send(_ text: String) {
+        let q = text
+        question = ""
+        asking = false
+        Task { await advisor.ask(q) }
+    }
+
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 16) {
+                askSection
+
                 if let report = advisor.latest {
                     VStack(alignment: .leading, spacing: 8) {
                         Text("Where you stand").font(.headline)
@@ -89,7 +152,8 @@ struct AdvisorView: View {
             .padding(16)
             .readableWidth()
         }
-        .background(Color(.systemGroupedBackground))
+        .scrollDismissesKeyboard(.interactively)
+        .sandBackground()
         .navigationTitle("Advisor")
         .navigationBarTitleDisplayMode(.inline)
         .task { await advisor.refresh() }

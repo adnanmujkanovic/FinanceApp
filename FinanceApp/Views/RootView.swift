@@ -182,18 +182,20 @@ struct RootView: View {
             }
         } else {
             // All tabs stay alive, so each keeps its place when you switch.
-            ZStack {
-                ForEach(visibleTabs) { t in
-                    screen(t)
-                        .opacity(tab == t ? 1 : 0)
-                        .animation(.easeOut(duration: 0.15), value: tab)
-                        .allowsHitTesting(tab == t)
-                        .accessibilityHidden(tab != t)
+            // The bar is part of the layout (not an overlay), so no screen ever scrolls underneath it.
+            VStack(spacing: 0) {
+                ZStack {
+                    ForEach(visibleTabs) { t in
+                        screen(t)
+                            .opacity(tab == t ? 1 : 0)
+                            .animation(.easeOut(duration: 0.15), value: tab)
+                            .allowsHitTesting(tab == t)
+                            .accessibilityHidden(tab != t)
+                    }
                 }
-            }
-            .contentMargins(.bottom, 28, for: .scrollContent)
-            .safeAreaInset(edge: .bottom, spacing: 0) {
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
                 PhoneTabBar(tabs: visibleTabs, selection: $tab) { quickAdd = $0 }
+                    .zIndex(1)
             }
         }
     }
