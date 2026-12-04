@@ -23,6 +23,7 @@ Last updated 2026-12-04. Branch: `claude/gifted-clarke-jtortk`. Supabase project
 - `Palette` (sand, cream card, forest green, terracotta for what needs you), `RingGauge`, `TimelineRow`, `sandBackground()` in `Theme.swift`; accent colour is now forest green.
 - Today: ring + "left to spend" hero, then a "Your day" timeline (events in time order, bills due with a "Paid" button), then tasks, shopping, evening, routines, payday, spent today.
 - Tabs: Today, Family, centre "+" (tap add, long press say it), Money (Spending/Expenses/Budget segmented), Me (settings). Wide screens keep the sidebar and the floating button.
+- Also built: Family grouped Plan/Kids/Home, Pocket money kid chips + yellow balance card, Add sheet (Say it/Receipt cards, capsule Save), Money Overview tab, wide layout shows Today beside Family.
 - Mockups: https://claude.ai/artifact/JsLXPcKifFS2fYSCNR3VGZ (options D/E/F, dual-screen boards). To polish after building: child screens inside Money keep their own nav bars; other list screens still use system colours.
 
 ## Manual data fixes done on the server (the app has not made these)

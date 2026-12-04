@@ -37,21 +37,25 @@ struct FamilyHubView: View {
                 VStack(alignment: .leading, spacing: 16) {
                     if !hideMoney { HomeBalanceCard() }
 
-                    LazyVGrid(columns: [GridItem(.flexible(), spacing: 12), GridItem(.flexible(), spacing: 12)], spacing: 12) {
-                        tile("Shopping", icon: "cart.fill", tint: .orange,
-                             detail: toBuy.isEmpty ? "Nothing to buy" : "\(toBuy.count) to buy") { ShoppingListView() }
-                        tile("Tasks", icon: "checklist", tint: .blue,
-                             detail: overdueCount > 0 ? "\(overdueCount) overdue" : "\(openTasks.count) open") { FamilyTasksView() }
-                        tile("Week", icon: "calendar.day.timeline.left", tint: .purple, detail: "Next 7 days") { WeekPlanView() }
-                        tile("Meals", icon: "fork.knife", tint: .green, detail: "Lunch and dinner") { MealPlanView() }
-                        tile("Documents", icon: "folder.fill", tint: .teal,
-                             detail: expiringDocs > 0 ? "\(expiringDocs) need attention" : "\(docs.count) saved") { DocumentsView() }
-                        tile("Records", icon: "gift.fill", tint: .pink, detail: "Birthdays, health, car, school") { RecordsHubView() }
-                        tile("Routines", icon: "checklist.checked", tint: .mint, detail: "School mornings, pickups") { RoutinesView() }
-                        tile("Pocket money", icon: "face.smiling.inverse", tint: .yellow, detail: "Chores and rewards") { PocketMoneyView() }
+                    group("Plan") {
+                        tile("Week", icon: "calendar.day.timeline.left", tint: Palette.forest, detail: "Next 7 days") { WeekPlanView() }
+                        tile("Meals", icon: "fork.knife", tint: Palette.forest, detail: "Lunch and dinner") { MealPlanView() }
+                        tile("Calendar", icon: "calendar", tint: Palette.forest, detail: upcoming.first?.title ?? "Trips, sport, pickups") { FamilyCalendarView() }
+                        tile("Routines", icon: "checklist.checked", tint: Palette.forest, detail: "School mornings, pickups") { RoutinesView() }
+                    }
+                    group("Kids") {
+                        tile("Pocket money", icon: "face.smiling.inverse", tint: .orange, detail: "Chores and rewards") { PocketMoneyView() }
+                        tile("Records", icon: "gift.fill", tint: .orange, detail: "Birthdays, health, school") { RecordsHubView() }
+                    }
+                    group("Home") {
+                        tile("Shopping", icon: "cart.fill", tint: Palette.terracotta,
+                             detail: toBuy.isEmpty ? "Nothing to buy" : "\(toBuy.count) to buy", badge: toBuy.count) { ShoppingListView() }
+                        tile("Tasks", icon: "checklist", tint: Palette.terracotta,
+                             detail: overdueCount > 0 ? "\(overdueCount) overdue" : "\(openTasks.count) open", badge: overdueCount) { FamilyTasksView() }
+                        tile("Documents", icon: "folder.fill", tint: Palette.terracotta,
+                             detail: expiringDocs > 0 ? "\(expiringDocs) need attention" : "\(docs.count) saved", badge: expiringDocs) { DocumentsView() }
                         if !hideMoney {
-                            tile("Next 12 months", icon: "chart.bar.xaxis", tint: .indigo, detail: "Where the money goes") { ForecastView() }
-                            tile("Who owes whom", icon: "arrow.left.arrow.right", tint: .pink, detail: "Shared costs") { SharedCostsView() }
+                            tile("Who owes whom", icon: "arrow.left.arrow.right", tint: Palette.terracotta, detail: "Shared costs") { SharedCostsView() }
                         }
                     }
 
@@ -79,20 +83,6 @@ struct FamilyHubView: View {
                     }
                     .buttonStyle(.plain)
 
-                    NavigationLink { FamilyCalendarView() } label: {
-                        VStack(alignment: .leading, spacing: 10) {
-                            hubTitle("Calendar", icon: "calendar", tint: .blue)
-                            if upcoming.isEmpty {
-                                Text("Trips, kids' sport, who takes whom.").font(.subheadline).foregroundStyle(.secondary)
-                            }
-                            ForEach(upcoming) { e in
-                                CalRow(item: CalItem(own: e, members: members))
-                            }
-                        }
-                        .card()
-                    }
-                    .buttonStyle(.plain)
-
                     NavigationLink { AdvisorView() } label: {
                         VStack(alignment: .leading, spacing: 8) {
                             hubTitle("Advisor", icon: "sparkles", tint: .purple)
@@ -107,7 +97,6 @@ struct FamilyHubView: View {
                 .padding(16)
                 .readableWidth()
             }
-            .background(Color(.systemGroupedBackground))
             .navigationTitle("Family")
             .sandBackground()
             .task { await advisor.refresh() }
@@ -122,15 +111,32 @@ struct FamilyHubView: View {
         }
     }
 
-    private func tile<Destination: View>(_ title: String, icon: String, tint: Color, detail: String,
+    private func group<Content: View>(_ title: String, @ViewBuilder content: () -> Content) -> some View {
+        VStack(alignment: .leading, spacing: 8) {
+            Text(title.uppercased()).font(.caption.weight(.heavy)).tracking(1).foregroundStyle(Palette.muted)
+            LazyVGrid(columns: [GridItem(.flexible(), spacing: 12), GridItem(.flexible(), spacing: 12)], spacing: 12) {
+                content()
+            }
+        }
+    }
+
+    private func tile<Destination: View>(_ title: String, icon: String, tint: Color, detail: String, badge: Int = 0,
                                          @ViewBuilder destination: () -> Destination) -> some View {
         NavigationLink {
             destination()
         } label: {
             VStack(alignment: .leading, spacing: 6) {
-                Image(systemName: icon).font(.title2).foregroundStyle(tint)
-                Text(title).font(.headline)
-                Text(detail).font(.caption).foregroundStyle(.secondary).lineLimit(1)
+                HStack(alignment: .top) {
+                    Image(systemName: icon).font(.body.weight(.semibold)).foregroundStyle(tint)
+                        .frame(width: 36, height: 36).background(Circle().fill(tint.opacity(0.14)))
+                    Spacer()
+                    if badge > 0 {
+                        Text("\(badge)").font(.caption.weight(.heavy)).foregroundStyle(.white)
+                            .padding(.horizontal, 8).padding(.vertical, 2).background(Capsule().fill(Palette.terracotta))
+                    }
+                }
+                Text(title).font(.subheadline.weight(.heavy))
+                Text(detail).font(.caption).foregroundStyle(Palette.muted).lineLimit(1)
             }
             .card()
         }

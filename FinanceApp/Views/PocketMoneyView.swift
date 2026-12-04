@@ -10,86 +10,132 @@ struct PocketMoneyView: View {
 
     @State private var moving: (pot: Pot, kind: PocketKind)?
     @State private var addingChoreFor: Pot?
+    @State private var selectedID: UUID?
 
     private var kids: [Pot] { pots.filter { !$0.owner.isEmpty } }
+    private var selected: Pot? { kids.first { $0.id == selectedID } ?? kids.first }
 
     var body: some View {
-        List {
-            if kids.isEmpty {
-                Section {
+        ScrollView {
+            VStack(alignment: .leading, spacing: 14) {
+                if kids.isEmpty {
                     Text("Give each child a goal first: Budget → Savings goals → new goal, and type the child's name as the owner. That goal becomes their pocket money.")
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(Palette.muted).card()
                 }
+                if kids.count > 1 {
+                    ScrollView(.horizontal, showsIndicators: false) {
+                        HStack(spacing: 8) {
+                            ForEach(kids) { k in
+                                let on = k.id == selected?.id
+                                Button { selectedID = k.id } label: {
+                                    Text(k.owner).font(.subheadline.weight(on ? .heavy : .semibold))
+                                        .padding(.horizontal, 18).frame(minHeight: 44)
+                                        .background(Capsule().fill(on ? Palette.ink : Palette.card))
+                                        .foregroundStyle(on ? Palette.sand : Palette.ink)
+                                }
+                                .buttonStyle(.plain)
+                            }
+                        }
+                    }
+                }
+                if let pot = selected { kidContent(pot) }
             }
-            ForEach(kids) { pot in
-                kidSection(pot)
-            }
+            .padding(16)
+            .readableWidth()
         }
         .navigationTitle("Pocket money")
+        .sandBackground()
         .sheet(isPresented: Binding(get: { moving != nil }, set: { if !$0 { moving = nil } })) {
             if let m = moving { PocketMoveSheet(pot: m.pot, kind: m.kind) }
         }
         .sheet(item: $addingChoreFor) { ChoreSheet(pot: $0) }
     }
 
-    @ViewBuilder private func kidSection(_ pot: Pot) -> some View {
+    @ViewBuilder private func kidContent(_ pot: Pot) -> some View {
         let chores = tasks.filter { $0.assignee.lowercased() == pot.owner.lowercased() }
-        let history = entries.filter { $0.child.lowercased() == pot.owner.lowercased() }.prefix(8)
-        Section {
-            VStack(alignment: .leading, spacing: 6) {
-                Text(pot.owner).font(.headline)
-                Text(Money.format(fening: pot.balanceFening))
-                    .font(.system(size: 32, weight: .bold, design: .rounded))
-                if pot.targetFening > 0 {
-                    BudgetBar(progress: Double(pot.balanceFening) / Double(pot.targetFening), tint: .yellow)
-                    Text("Saving for \(pot.name): \(Money.format(fening: pot.targetFening))")
-                        .font(.caption).foregroundStyle(.secondary)
-                }
-                HStack {
-                    Button("Add money") { moving = (pot, .add) }
-                    Button("Spent") { moving = (pot, .spend) }
-                    Button("Paid out") { moving = (pot, .payout) }
-                }
-                .buttonStyle(.bordered).controlSize(.small)
-            }
-            if pot.monthlyContributionFening > 0 {
-                Button("Pay monthly pocket money (\(Money.format(fening: pot.monthlyContributionFening)))") {
-                    PocketLedger.record(pot, amount: pot.monthlyContributionFening, note: "Monthly pocket money", in: context)
-                    Haptics.success()
-                }
+        let history = Array(entries.filter { $0.child.lowercased() == pot.owner.lowercased() }.prefix(8))
+
+        VStack(alignment: .leading, spacing: 8) {
+            Text("\(pot.owner) has").font(.footnote.weight(.heavy)).foregroundStyle(Color.black.opacity(0.6))
+            Text(Money.format(fening: pot.balanceFening))
+                .font(.system(size: 44, weight: .heavy, design: .rounded)).foregroundStyle(Color.black.opacity(0.85))
+                .lineLimit(1).minimumScaleFactor(0.5)
+            if pot.targetFening > 0 {
+                BudgetBar(progress: Double(pot.balanceFening) / Double(pot.targetFening), tint: .black.opacity(0.75))
+                Text("Saving for \(pot.name): \(Money.format(fening: pot.balanceFening)) of \(Money.format(fening: pot.targetFening))")
+                    .font(.caption).foregroundStyle(Color.black.opacity(0.65))
             }
         }
-        Section("\(pot.owner)'s chores") {
+        .padding(18).frame(maxWidth: .infinity, alignment: .leading)
+        .background(RoundedRectangle(cornerRadius: 24, style: .continuous).fill(Color(red: 0.953, green: 0.788, blue: 0.412)))
+
+        HStack(spacing: 8) {
+            actionButton("Add", .add, pot, prominent: true)
+            actionButton("Spent", .spend, pot, prominent: false)
+            actionButton("Paid out", .payout, pot, prominent: false)
+        }
+        if pot.monthlyContributionFening > 0 {
+            Button("Pay monthly pocket money (\(Money.format(fening: pot.monthlyContributionFening)))") {
+                PocketLedger.record(pot, amount: pot.monthlyContributionFening, note: "Monthly pocket money", in: context)
+                Haptics.success()
+            }
+            .font(.footnote.weight(.semibold)).foregroundStyle(Palette.forest)
+        }
+
+        Text("Chores").font(.headline)
+        VStack(spacing: 0) {
             ForEach(chores) { t in
-                HStack {
-                    VStack(alignment: .leading, spacing: 2) {
-                        Text(t.title)
-                        if t.rewardFening > 0 {
-                            Text("Earns \(Money.format(fening: t.rewardFening))").font(.caption).foregroundStyle(.green)
-                        }
+                HStack(spacing: 12) {
+                    Button { HouseholdStore.complete(t, in: context); Haptics.success() } label: {
+                        Image(systemName: "circle").font(.title2).foregroundStyle(Palette.muted).frame(width: 44, height: 44)
                     }
+                    .buttonStyle(.plain).accessibilityLabel("Done: \(t.title)")
+                    Text(t.title).font(.subheadline.weight(.semibold))
                     Spacer()
-                    Button("Done") { HouseholdStore.complete(t, in: context); Haptics.success() }
-                        .buttonStyle(.borderedProminent).controlSize(.small)
+                    if t.rewardFening > 0 {
+                        Text("+\(Money.format(fening: t.rewardFening))").font(.caption.weight(.heavy))
+                            .foregroundStyle(Palette.forest)
+                            .padding(.horizontal, 9).padding(.vertical, 3).background(Capsule().fill(Palette.forest.opacity(0.14)))
+                    }
                 }
+                Divider()
             }
-            Button("Add a chore", systemImage: "plus.circle") { addingChoreFor = pot }
+            Button { addingChoreFor = pot } label: {
+                Label("Add a chore", systemImage: "plus.circle").frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
+            }
+            .foregroundStyle(Palette.forest)
         }
+        .padding(.horizontal, 14).background(RoundedRectangle(cornerRadius: 20, style: .continuous).fill(Palette.card))
+
         if !history.isEmpty {
-            Section("Recent") {
-                ForEach(Array(history)) { e in
+            Text("Recent").font(.headline)
+            VStack(spacing: 0) {
+                ForEach(history) { e in
                     HStack {
                         VStack(alignment: .leading, spacing: 2) {
-                            Text(e.note.isEmpty ? (e.amountFening >= 0 ? "Money in" : "Money out") : e.note)
-                            Text(e.occurredAt.formatted(date: .abbreviated, time: .omitted)).font(.caption).foregroundStyle(.secondary)
+                            Text(e.note.isEmpty ? (e.amountFening >= 0 ? "Money in" : "Money out") : e.note).font(.subheadline.weight(.semibold))
+                            Text(e.occurredAt.formatted(date: .abbreviated, time: .omitted)).font(.caption).foregroundStyle(Palette.muted)
                         }
                         Spacer()
                         Text((e.amountFening >= 0 ? "+" : "-") + Money.format(fening: abs(e.amountFening)))
-                            .monospacedDigit().foregroundStyle(e.amountFening >= 0 ? .green : .primary)
+                            .font(.subheadline.weight(.heavy)).monospacedDigit()
+                            .foregroundStyle(e.amountFening >= 0 ? Palette.forest : Palette.ink)
                     }
+                    .padding(.vertical, 8)
+                    Divider()
                 }
             }
+            .padding(.horizontal, 14).background(RoundedRectangle(cornerRadius: 20, style: .continuous).fill(Palette.card))
         }
+    }
+
+    private func actionButton(_ title: String, _ kind: PocketKind, _ pot: Pot, prominent: Bool) -> some View {
+        Button { moving = (pot, kind) } label: {
+            Text(title).font(.subheadline.weight(.heavy)).frame(maxWidth: .infinity, minHeight: 46)
+                .background(RoundedRectangle(cornerRadius: 14, style: .continuous).fill(prominent ? Palette.forest : Palette.card))
+                .foregroundStyle(prominent ? Color.white : Palette.ink)
+        }
+        .buttonStyle(.plain)
     }
 }
 

@@ -170,7 +170,15 @@ struct RootView: View {
                 }
                 .navigationTitle("Family")
             } detail: {
-                screen(tab)
+                if tab == .today {
+                    HStack(spacing: 0) {
+                        screen(.today)
+                        Divider()
+                        screen(.family)
+                    }
+                } else {
+                    screen(tab)
+                }
             }
         } else {
             // All tabs stay alive, so each keeps its place when you switch.
@@ -276,13 +284,65 @@ struct PhoneTabBar: View {
     }
 }
 
+/// The Money overview: what we are worth, what is free after fixed costs, and the way into the 12-month plan.
+struct MoneyOverviewView: View {
+    @Query(filter: #Predicate<PlannedPayment> { $0.active }) private var bills: [PlannedPayment]
+    @Query(filter: #Predicate<Loan> { $0.active }) private var loans: [Loan]
+    @Query(filter: #Predicate<IncomeSource> { $0.active }) private var sources: [IncomeSource]
+
+    var body: some View {
+        NavigationStack {
+            ScrollView {
+                VStack(alignment: .leading, spacing: 14) {
+                    HomeBalanceCard()
+                    let fixed = FixedCosts.make(sources: sources, bills: bills, loans: loans)
+                    if fixed.incomeFening > 0 {
+                        VStack(alignment: .leading, spacing: 10) {
+                            HStack(alignment: .firstTextBaseline) {
+                                Text("Free after fixed costs").font(.subheadline.weight(.heavy))
+                                Spacer()
+                                Text(Money.format(fening: fixed.availableFening))
+                                    .font(.title3.weight(.heavy))
+                                    .foregroundStyle(fixed.availableFening >= 0 ? Palette.forest : Palette.terracotta)
+                            }
+                            BudgetBar(progress: Double(fixed.incomeFening - fixed.availableFening) / Double(fixed.incomeFening), tint: Palette.forest)
+                            HStack {
+                                Text("Regular income").foregroundStyle(Palette.muted); Spacer()
+                                Text(Money.format(fening: fixed.incomeFening))
+                            }.font(.subheadline)
+                            HStack {
+                                Text("Bills, loans, yearly costs").foregroundStyle(Palette.muted); Spacer()
+                                Text("-" + Money.format(fening: fixed.incomeFening - fixed.availableFening)).foregroundStyle(Palette.terracotta)
+                            }.font(.subheadline)
+                        }
+                        .card()
+                    }
+                    NavigationLink { ForecastView() } label: {
+                        HStack {
+                            Label("Next 12 months", systemImage: "chart.bar.xaxis").font(.subheadline.weight(.heavy))
+                            Spacer()
+                            Image(systemName: "chevron.right").font(.caption).foregroundStyle(Palette.muted)
+                        }
+                        .card()
+                    }
+                    .buttonStyle(.plain)
+                }
+                .padding(16)
+                .readableWidth()
+            }
+            .navigationTitle("Money")
+            .sandBackground()
+        }
+    }
+}
+
 /// Spending, expenses and budget in one tab instead of three.
 struct MoneyTabView: View {
     enum Part: String, CaseIterable, Identifiable {
-        case spending = "Spending", expenses = "Expenses", budget = "Budget"
+        case overview = "Overview", spending = "Spending", expenses = "Expenses", budget = "Budget"
         var id: String { rawValue }
     }
-    @State private var part: Part = .spending
+    @State private var part: Part = .overview
 
     var body: some View {
         VStack(spacing: 0) {
@@ -292,6 +352,7 @@ struct MoneyTabView: View {
             .pickerStyle(.segmented)
             .padding(.horizontal, 16).padding(.vertical, 8)
             switch part {
+            case .overview: MoneyOverviewView()
             case .spending: MonthView()
             case .expenses: EntriesView()
             case .budget: BudgetView()

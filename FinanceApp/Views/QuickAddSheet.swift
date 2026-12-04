@@ -67,15 +67,33 @@ struct QuickAddSheet: View {
 
     private var manual: some View {
         VStack(spacing: 12) {
-            HStack {
-                Text("Add expense").font(.headline)
-                Spacer()
-                PhotosPicker(selection: $photo, matching: .images) {
-                    Label(scanning ? "Reading…" : "Receipt", systemImage: "doc.text.viewfinder").font(.subheadline.weight(.semibold))
+            HStack(spacing: 10) {
+                Button { sayMode = true } label: {
+                    HStack(spacing: 10) {
+                        Image(systemName: "mic.fill").font(.title3)
+                        VStack(alignment: .leading, spacing: 0) {
+                            Text("Say it").font(.subheadline.weight(.heavy))
+                            Text("One sentence").font(.caption2).opacity(0.8)
+                        }
+                        Spacer(minLength: 0)
+                    }
+                    .foregroundStyle(.white).padding(.horizontal, 14).frame(maxWidth: .infinity, minHeight: 56)
+                    .background(RoundedRectangle(cornerRadius: 18, style: .continuous).fill(Palette.forest))
                 }
-                .buttonStyle(.bordered).controlSize(.small).disabled(scanning)
-                Button { sayMode = true } label: { Label("Say it", systemImage: "mic.fill").font(.subheadline.weight(.semibold)) }
-                    .buttonStyle(.bordered).controlSize(.small)
+                .buttonStyle(.plain)
+                PhotosPicker(selection: $photo, matching: .images) {
+                    HStack(spacing: 10) {
+                        Image(systemName: "doc.text.viewfinder").font(.title3).foregroundStyle(Palette.forest)
+                        VStack(alignment: .leading, spacing: 0) {
+                            Text(scanning ? "Reading…" : "Receipt").font(.subheadline.weight(.heavy))
+                            Text("Photo").font(.caption2).foregroundStyle(Palette.muted)
+                        }
+                        Spacer(minLength: 0)
+                    }
+                    .foregroundStyle(Palette.ink).padding(.horizontal, 14).frame(maxWidth: .infinity, minHeight: 56)
+                    .background(RoundedRectangle(cornerRadius: 18, style: .continuous).fill(Palette.card))
+                }
+                .disabled(scanning)
             }
             .padding(.horizontal).padding(.top, 16)
             .onChange(of: photo) { _, new in if let new { Task { await scan(new) } } }
@@ -171,7 +189,7 @@ struct QuickAddSheet: View {
             }
             .font(.subheadline)
             .padding(.horizontal, 14).padding(.vertical, 2)
-            .background(RoundedRectangle(cornerRadius: 12).fill(Color(.secondarySystemBackground)))
+            .background(RoundedRectangle(cornerRadius: 14, style: .continuous).fill(Palette.card))
             .padding(.horizontal)
 
             Spacer(minLength: 0)
@@ -180,17 +198,20 @@ struct QuickAddSheet: View {
                 .padding(.horizontal)
 
             Button(action: save) {
-                Text("Save")
+                Text(amount.isEmpty ? "Save" : "Save \(amount.display) \(currencyLabel)")
                     .font(.headline)
                     .frame(maxWidth: .infinity)
                     .padding(.vertical, 14)
             }
             .buttonStyle(.borderedProminent)
+            .buttonBorderShape(.capsule)
             .disabled(amount.isEmpty)
             .padding(.horizontal)
             .padding(.bottom, 8)
         }
         .readableWidth(480)
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .background(Palette.sand.ignoresSafeArea())
         .onAppear {
             accountID = UUID(uuidString: lastAccountID) ?? accounts.first?.id
             if let prefill {
