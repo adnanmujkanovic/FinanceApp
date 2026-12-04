@@ -18,6 +18,7 @@ struct SettingsView: View {
     @State private var nudges = Notifications.nudgesEnabled
     @State private var notificationsDenied = false
     @State private var confirmHome = false
+    @AppStorage("hideMoney", store: AppGroup.defaults) private var hideMoney = false
 
     var body: some View {
         NavigationStack {
@@ -91,6 +92,12 @@ struct SettingsView: View {
                     Toggle(isOn: Binding(get: { lock.isEnabled }, set: { lock.setEnabled($0) })) { Label("Lock with Face ID", systemImage: "faceid") }
                 } header: { Text("Alerts and privacy") } footer: {
                     Text("Nudges fire once when a category passes 80% and 100% of its budget. The lock only covers the app; the lock-screen widget still shows what is left today.")
+                }
+
+                Section {
+                    Toggle(isOn: $hideMoney) { Label("Hide money on this phone", systemImage: "eye.slash") }
+                } footer: {
+                    Text("Takes the Spending, Expenses and Budget tabs and the money cards off this phone. Nothing is deleted and everything still syncs. Turn it off to see it again.")
                 }
 
                 Section {

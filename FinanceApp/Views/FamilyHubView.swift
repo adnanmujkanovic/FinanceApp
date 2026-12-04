@@ -3,6 +3,7 @@ import SwiftData
 
 /// The home of everything the family shares: money goals, the calendar, and the AI advisor.
 struct FamilyHubView: View {
+    @AppStorage("hideMoney", store: AppGroup.defaults) private var hideMoney = false
     @Environment(AdvisorService.self) private var advisor
     @Query(filter: #Predicate<Pot> { !$0.archived }, sort: \Pot.name) private var pots: [Pot]
     @Query(filter: #Predicate<FamilyEvent> { !$0.deleted }, sort: \FamilyEvent.startsAt) private var events: [FamilyEvent]
@@ -34,7 +35,7 @@ struct FamilyHubView: View {
         NavigationStack {
             ScrollView {
                 VStack(alignment: .leading, spacing: 16) {
-                    HomeBalanceCard()
+                    if !hideMoney { HomeBalanceCard() }
 
                     LazyVGrid(columns: [GridItem(.flexible(), spacing: 12), GridItem(.flexible(), spacing: 12)], spacing: 12) {
                         tile("Shopping", icon: "cart.fill", tint: .orange,
@@ -48,8 +49,10 @@ struct FamilyHubView: View {
                         tile("Records", icon: "gift.fill", tint: .pink, detail: "Birthdays, health, car, school") { RecordsHubView() }
                         tile("Routines", icon: "checklist.checked", tint: .mint, detail: "School mornings, pickups") { RoutinesView() }
                         tile("Pocket money", icon: "face.smiling.inverse", tint: .yellow, detail: "Chores and rewards") { PocketMoneyView() }
-                        tile("Next 12 months", icon: "chart.bar.xaxis", tint: .indigo, detail: "Where the money goes") { ForecastView() }
-                        tile("Who owes whom", icon: "arrow.left.arrow.right", tint: .pink, detail: "Shared costs") { SharedCostsView() }
+                        if !hideMoney {
+                            tile("Next 12 months", icon: "chart.bar.xaxis", tint: .indigo, detail: "Where the money goes") { ForecastView() }
+                            tile("Who owes whom", icon: "arrow.left.arrow.right", tint: .pink, detail: "Shared costs") { SharedCostsView() }
+                        }
                     }
 
                     NavigationLink { GoalsView() } label: {

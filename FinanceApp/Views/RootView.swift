@@ -91,6 +91,7 @@ struct RootView: View {
 
     @AppStorage("onboarded", store: AppGroup.defaults) private var onboarded = false
     @AppStorage(HomeMode.key, store: AppGroup.defaults) private var homeMode = false
+    @AppStorage("hideMoney", store: AppGroup.defaults) private var hideMoney = false
 
     @State private var tab: AppTab = .today
     @State private var quickAdd: QuickAddPrefill?
@@ -162,7 +163,7 @@ struct RootView: View {
     private var layout: some View {
         if sizeClass == .regular {
             NavigationSplitView {
-                List(AppTab.allCases, selection: Binding<AppTab?>(get: { tab }, set: { if let v = $0 { tab = v } })) { t in
+                List(visibleTabs, selection: Binding<AppTab?>(get: { tab }, set: { if let v = $0 { tab = v } })) { t in
                     Label(t.title, systemImage: t.icon).tag(t)
                 }
                 .navigationTitle("Family")
@@ -171,13 +172,18 @@ struct RootView: View {
             }
         } else {
             TabView(selection: $tab) {
-                ForEach(AppTab.allCases) { t in
+                ForEach(visibleTabs) { t in
                     screen(t)
                         .tabItem { Label(t.title, systemImage: t.icon) }
                         .tag(t)
                 }
             }
         }
+    }
+
+    /// A phone set to "hide money" shows no spending, expenses or budget tabs; the data stays in sync underneath.
+    private var visibleTabs: [AppTab] {
+        hideMoney ? AppTab.allCases.filter { ![.month, .entries, .budget].contains($0) } : AppTab.allCases
     }
 
     @ViewBuilder

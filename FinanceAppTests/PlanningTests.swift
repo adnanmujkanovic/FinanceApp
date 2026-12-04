@@ -795,3 +795,20 @@ final class SubscriptionAndReviewTests: XCTestCase {
         XCTAssertNotEqual(EventSeries.derivedID(series: s, start: d), EventSeries.derivedID(series: s, start: date(2026, 12, 18)))
     }
 }
+
+final class RecordTests: XCTestCase {
+    func testYearlyRecordRollsToTheNextBirthday() {
+        let r = FamilyRecord(kind: "birthday", title: "Mila", person: "Mila", dueAt: date(2020, 3, 10))
+        r.repeatYearly = true
+        var cal = Calendar(identifier: .gregorian)
+        cal.timeZone = TimeZone(identifier: "Europe/Sarajevo")!
+        let next = r.nextDue(now: date(2026, 12, 4), calendar: cal)!
+        XCTAssertEqual(cal.component(.year, from: next), 2027)
+        XCTAssertEqual(cal.component(.month, from: next), 3)
+    }
+
+    func testOneOffRecordKeepsItsDate() {
+        let r = FamilyRecord(kind: "car", title: "Registration", dueAt: date(2027, 5, 1))
+        XCTAssertEqual(r.nextDue(now: date(2026, 12, 4)), date(2027, 5, 1))
+    }
+}

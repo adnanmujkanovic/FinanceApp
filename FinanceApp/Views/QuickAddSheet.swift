@@ -1,5 +1,6 @@
 import SwiftUI
 import SwiftData
+import PhotosUI
 
 /// Amount first, one line for the item, frequent-item chips, account chip, Save.
 /// Category is not asked for: it is resolved on save and fixable from the list.
@@ -16,6 +17,7 @@ struct QuickAddSheet: View {
     @Environment(\.modelContext) private var context
     @Environment(\.dismiss) private var dismiss
     @Environment(ToastState.self) private var toast
+    @Environment(AuthService.self) private var auth
 
     @Query(filter: #Predicate<Expense> { !$0.deleted }, sort: \Expense.occurredAt, order: .reverse)
     private var expenses: [Expense]
@@ -32,6 +34,24 @@ struct QuickAddSheet: View {
     @State private var note = ""
     @State private var labelsText = ""
     @State private var sayMode = false
+    @State private var currency = "BAM"
+    @State private var rateText = ""
+    @State private var photo: PhotosPickerItem?
+    @State private var scanning = false
+    @State private var scanMessage: String?
+
+    /// Rough starting rates (KM for one unit); change them in the field. EUR is fixed by the currency board.
+    private static let startRates: [String: Double] = ["SEK": 0.18, "USD": 1.70, "GBP": 2.25]
+    private static let currencies = ["BAM", "EUR", "SEK", "USD", "GBP"]
+
+    private var rate: Double {
+        switch currency {
+        case "BAM": return 1
+        case "EUR": return Money.bamPerEuro
+        default: return Double(rateText.replacingOccurrences(of: ",", with: ".")) ?? Self.startRates[currency] ?? 1
+        }
+    }
+    private var currencyLabel: String { currency == "BAM" ? "KM" : currency }
 
     private var frequent: [FrequentItem] {
         FrequentItems.top(from: expenses, limit: 6, pinned: StandardItems.pinned)
@@ -50,18 +70,47 @@ struct QuickAddSheet: View {
             HStack {
                 Text("Add expense").font(.headline)
                 Spacer()
+                PhotosPicker(selection: $photo, matching: .images) {
+                    Label(scanning ? "Reading…" : "Receipt", systemImage: "doc.text.viewfinder").font(.subheadline.weight(.semibold))
+                }
+                .buttonStyle(.bordered).controlSize(.small).disabled(scanning)
                 Button { sayMode = true } label: { Label("Say it", systemImage: "mic.fill").font(.subheadline.weight(.semibold)) }
                     .buttonStyle(.bordered).controlSize(.small)
             }
             .padding(.horizontal).padding(.top, 16)
+            .onChange(of: photo) { _, new in if let new { Task { await scan(new) } } }
 
             // Amount
-            Text("\(amount.display) KM")
+            Text("\(amount.display) \(currencyLabel)")
                 .font(.system(size: 48, weight: .semibold, design: .rounded))
                 .monospacedDigit()
                 .frame(maxWidth: .infinity)
                 .padding(.top, 4)
                 .accessibilityIdentifier("amountDisplay")
+
+            VStack(spacing: 4) {
+                Picker("Currency", selection: $currency) {
+                    ForEach(Self.currencies, id: \.self) { Text($0 == "BAM" ? "KM" : $0).tag($0) }
+                }
+                .pickerStyle(.segmented).padding(.horizontal)
+                if currency != "BAM" {
+                    HStack(spacing: 6) {
+                        if currency == "EUR" {
+                            Text("1 EUR = 1,95583 KM").font(.caption).foregroundStyle(.secondary)
+                        } else {
+                            Text("1 \(currency) =").font(.caption).foregroundStyle(.secondary)
+                            TextField("\(Self.startRates[currency] ?? 1)", text: $rateText)
+                                .keyboardType(.decimalPad).frame(width: 70).textFieldStyle(.roundedBorder).font(.caption)
+                            Text("KM").font(.caption).foregroundStyle(.secondary)
+                        }
+                        if !amount.isEmpty {
+                            Text("= \(Money.format(fening: Int((Double(amount.fening) * rate).rounded())))")
+                                .font(.caption.weight(.semibold))
+                        }
+                    }
+                }
+                if let scanMessage { Text(scanMessage).font(.caption).foregroundStyle(.secondary) }
+            }
 
             TextField("What was it? (optional)", text: $item)
                 .textFieldStyle(.roundedBorder)
@@ -157,20 +206,54 @@ struct QuickAddSheet: View {
             .split(separator: ",")
             .map { $0.trimmingCharacters(in: .whitespaces) }
             .filter { !$0.isEmpty }
+        let converted = Int((Double(amount.fening) * rate).rounded())
+        var noteText = note
+        if currency != "BAM" {
+            let original = "\(amount.display) \(currency)"
+            noteText = noteText.isEmpty ? original : "\(noteText) (\(original))"
+        }
         let result = ExpenseStore.addManual(
             item: item,
-            amountFening: amount.fening,
+            amountFening: converted,
             accountID: accountID,
             memberID: UUID(uuidString: currentMemberID),
             occurredAt: date,
             labels: labels,
-            note: note,
+            note: noteText,
             in: context
         )
+        if currency != "BAM" {
+            result.expense.currency = currency
+            ExpenseStore.touch(result.expense)
+        }
         if let accountID { lastAccountID = accountID.uuidString }
         Haptics.success()
         toast.show(result.expense.id, note: result.matchedExisting ? "Matched with your bank text or receipt, not added twice" : nil)
         dismiss()
+    }
+
+    /// Reads the picked receipt photo and fills in the shop, the amount and the date. Everything stays editable.
+    private func scan(_ picked: PhotosPickerItem) async {
+        scanning = true
+        scanMessage = nil
+        defer { scanning = false; photo = nil }
+        do {
+            guard let data = try await picked.loadTransferable(type: Data.self) else { scanMessage = "Could not open that picture."; return }
+            let r = try await ReceiptScanner.read(data, auth: auth)
+            guard r.readable, let total = r.total, total > 0 else { scanMessage = "I could not read a total on that receipt."; return }
+            if let m = r.merchant, !m.isEmpty { item = m }
+            let code = (r.currency ?? "BAM") == "KM" ? "BAM" : (r.currency ?? "BAM")
+            currency = Self.currencies.contains(code) ? code : "BAM"
+            amount = amountEntry(fromFening: Int((total * 100).rounded()))
+            if let s = r.summary, !s.isEmpty, note.isEmpty { note = s }
+            if let d = r.date, !d.isEmpty {
+                let f = DateFormatter(); f.dateFormat = "yyyy-MM-dd"; f.locale = Locale(identifier: "en_US_POSIX")
+                if let parsed = f.date(from: d), parsed <= .now { date = parsed }
+            }
+            scanMessage = "Read from the receipt. Check the amount, then save."
+        } catch {
+            scanMessage = "Could not read the receipt: \(error.localizedDescription)"
+        }
     }
 
     private func amountEntry(fromFening fening: Int) -> AmountEntry {

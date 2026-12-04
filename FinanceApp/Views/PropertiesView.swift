@@ -5,6 +5,7 @@ import SwiftData
 struct PropertiesView: View {
     @Environment(\.modelContext) private var context
     @Query(filter: #Predicate<Property> { !$0.deleted }, sort: \Property.name) private var properties: [Property]
+    @Query(filter: #Predicate<Expense> { !$0.deleted }) private var expenses: [Expense]
     @State private var editing: Property?
     @State private var adding = false
 
@@ -15,6 +16,16 @@ struct PropertiesView: View {
         let unit = p.currency == "EUR" ? "€" : "KM"
         let status = statusLabels[p.status] ?? p.status
         return "\(size) m² · \(p.pricePerM2) \(unit)/m² · \(status)"
+    }
+
+    /// What was actually spent on a property this year: entries tagged with its name (label) or naming it.
+    private func spentThisYear(_ p: Property) -> Int {
+        let key = TextNormalizer.normalize(p.name)
+        guard !key.isEmpty else { return 0 }
+        return expenses.filter { e in
+            !e.isTransfer && Calendar.current.isDate(e.occurredAt, equalTo: .now, toGranularity: .year)
+                && (e.labels.contains { TextNormalizer.normalize($0) == key } || TextNormalizer.normalize(e.item).contains(key))
+        }.reduce(0) { $0 + $1.amountFening }
     }
 
     var body: some View {
@@ -31,6 +42,12 @@ struct PropertiesView: View {
                                     Text("Rent \(Money.format(fening: p.monthlyRentFening))/month · yield \(g.formatted(.number.precision(.fractionLength(1))))% gross, \(n.formatted(.number.precision(.fractionLength(1))))% net")
                                         .font(.caption).foregroundStyle(.green)
                                 }
+                                let spent = spentThisYear(p)
+                                if spent > 0 {
+                                    Text("Spent on it this year: \(Money.format(fening: spent))" +
+                                         (p.monthlyRentFening > 0 ? " · real result \(Money.format(fening: p.monthlyRentFening * 12 - spent))" : ""))
+                                        .font(.caption).foregroundStyle(.orange)
+                                }
                             }
                             Spacer()
                             Text(Money.format(fening: p.valueFening)).monospacedDigit().foregroundStyle(.primary)
@@ -44,7 +61,7 @@ struct PropertiesView: View {
                 }
                 if properties.isEmpty { Text("No property yet.").foregroundStyle(.secondary) }
             } footer: {
-                Text("Estimates only. Update the price per m² now and then; it feeds the Home balance.")
+                Text("Estimates only. Update the price per m² now and then; it feeds the Home balance. To track what you really spend on a property, add its name as a label on the expense (for example Avenija) or write it in the item.")
             }
 
             let rented = properties.filter { $0.monthlyRentFening > 0 }

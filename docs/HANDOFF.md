@@ -8,6 +8,7 @@ Last updated 2026-12-04. Branch: `claude/gifted-clarke-jtortk`. Supabase project
 - Edge functions deployed: advise, categorize (tool_choice auto, v12), notify, interpret.
 
 ## Built recently (needs testing in the app)
+- Records hub (birthdays/gifts, health, car, school, trips with packing lists; one `family_records` table, reminders 14d/1d before), "This evening" card on Today, receipt scanning (edge function `receipt`, photo picker in quick add), foreign currency in quick add (EUR fixed, SEK/USD/GBP editable rate), real spend per property (by label or name), "Hide money on this phone" switch in Settings (soft hide, nothing deleted). Migration 0030 applied.
 - Weekly repeating events (`EventSeries`: next 8 weeks created as normal events with deterministic ids), meal plan "add the week's ingredients to the shopping list", Subscriptions (detects monthly payments, adds them as planned payments), Monthly review (Budget) plus a reminder on the 1st. Migration 0029 applied.
 - Routines (checklists on Today for chosen weekdays; ticks stay on each phone), extra-job what-if screen (Budget), backup now includes income sources/bills/routines plus a monthly 1st-of-month reminder, "Say it" Lock Screen/Action button control. Migration 0028 applied.
 - Payday card on Today (one tap "Received", optional auto-record).

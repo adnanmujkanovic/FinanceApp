@@ -5,6 +5,7 @@ struct TodayView: View {
     @Environment(\.modelContext) private var context
     @Environment(SyncEngine.self) private var sync
     @AppStorage("currentMemberID", store: AppGroup.defaults) private var currentMemberID = ""
+    @AppStorage("hideMoney", store: AppGroup.defaults) private var hideMoney = false
 
     @Query(filter: #Predicate<Expense> { !$0.deleted }, sort: \Expense.occurredAt, order: .reverse)
     private var expenses: [Expense]
@@ -167,17 +168,19 @@ struct TodayView: View {
     var body: some View {
         NavigationStack {
             List {
-                Section { hero.listRowInsets(EdgeInsets()).listRowBackground(Color.clear) }
+                if !hideMoney { Section { hero.listRowInsets(EdgeInsets()).listRowBackground(Color.clear) } }
 
                 familyDay
 
-                BillInboxSection()
+                EveningSection()
+
+                if !hideMoney { BillInboxSection() }
 
                 RoutinesTodaySection()
 
-                PaydaySection()
+                if !hideMoney { PaydaySection() }
 
-                if !dueBills.isEmpty {
+                if !hideMoney && !dueBills.isEmpty {
                     Section("Bills due soon") {
                         ForEach(dueBills) { b in
                             HStack {
@@ -197,7 +200,7 @@ struct TodayView: View {
                     }
                 }
 
-                Section("Today") {
+                if !hideMoney { Section("Today") {
                     if todays.isEmpty {
                         ContentUnavailableView {
                             Label("Nothing logged today", systemImage: "tray")
@@ -218,7 +221,7 @@ struct TodayView: View {
                                     .tint(.blue)
                             }
                     }
-                }
+                } }
             }
             .navigationTitle("Today")
             .task { phone.refreshStatus() }
