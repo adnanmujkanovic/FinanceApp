@@ -112,6 +112,39 @@ struct TimelineRow<Content: View>: View {
     }
 }
 
+/// Liquid Glass (iOS 26 and later) for floating controls; older systems get a frosted material instead.
+/// It is used on the navigation layer only (tab bar, add button, action pills), never on content cards.
+extension View {
+    @ViewBuilder
+    func glassSurface<S: Shape>(_ shape: S, tint: Color? = nil, interactive: Bool = false) -> some View {
+        #if compiler(>=6.2)
+        if #available(iOS 26, *) {
+            self.glassEffect(Self.glass(tint: tint, interactive: interactive), in: shape)
+        } else {
+            frostedFallback(shape, tint: tint)
+        }
+        #else
+        frostedFallback(shape, tint: tint)
+        #endif
+    }
+
+    #if compiler(>=6.2)
+    @available(iOS 26, *)
+    private static func glass(tint: Color?, interactive: Bool) -> Glass {
+        var g = Glass.regular
+        if let tint { g = g.tint(tint) }
+        if interactive { g = g.interactive() }
+        return g
+    }
+    #endif
+
+    private func frostedFallback<S: Shape>(_ shape: S, tint: Color?) -> some View {
+        background(shape.fill(.ultraThinMaterial))
+            .background(shape.fill((tint ?? .clear).opacity(0.85)))
+            .overlay(shape.stroke(Color.white.opacity(0.25), lineWidth: 0.5))
+    }
+}
+
 enum Haptics {
     static func success() { UINotificationFeedbackGenerator().notificationOccurred(.success) }
     static func tap() { UIImpactFeedbackGenerator(style: .light).impactOccurred() }

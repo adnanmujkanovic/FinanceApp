@@ -241,14 +241,10 @@ struct PhoneTabBar: View {
             addButton
             ForEach(tabs.dropFirst(half)) { tabButton($0) }
         }
-        .padding(.top, 8)
-        .frame(maxWidth: .infinity)
-        .background(
-            UnevenRoundedRectangle(topLeadingRadius: 26, topTrailingRadius: 26, style: .continuous)
-                .fill(Palette.card)
-                .shadow(color: .black.opacity(0.08), radius: 8, y: -2)
-                .ignoresSafeArea(edges: .bottom)
-        )
+        .padding(.vertical, 6).padding(.horizontal, 6)
+        .glassSurface(Capsule())
+        .shadow(color: .black.opacity(0.10), radius: 14, y: 6)
+        .padding(.horizontal, 16).padding(.bottom, 4)
     }
 
     private func tabButton(_ t: AppTab) -> some View {
@@ -263,6 +259,7 @@ struct PhoneTabBar: View {
             }
             .foregroundStyle(on ? Palette.forest : Palette.muted)
             .frame(maxWidth: .infinity, minHeight: 48)
+            .background { if on { Capsule().fill(Palette.forest.opacity(0.14)) } }
         }
         .buttonStyle(.plain)
         .accessibilityAddTraits(on ? .isSelected : [])
@@ -278,9 +275,8 @@ struct PhoneTabBar: View {
                 .font(.title.weight(.bold))
                 .foregroundStyle(.white)
                 .frame(width: 54, height: 54)
-                .background(RoundedRectangle(cornerRadius: 18, style: .continuous).fill(Palette.terracotta))
+                .glassSurface(Circle(), tint: Palette.terracotta, interactive: true)
                 .shadow(color: Palette.terracotta.opacity(0.35), radius: 8, y: 4)
-                .offset(y: -14)
                 .frame(maxWidth: .infinity, minHeight: 48)
         } primaryAction: {
             Haptics.tap()

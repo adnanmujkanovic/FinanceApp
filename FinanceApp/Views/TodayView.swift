@@ -144,7 +144,7 @@ struct TodayView: View {
                             } label: {
                                 Text("Paid").font(.footnote.weight(.heavy)).foregroundStyle(.white)
                                     .padding(.horizontal, 14).frame(minHeight: 44)
-                                    .background(Capsule().fill(Palette.terracotta))
+                                    .glassSurface(Capsule(), tint: Palette.terracotta, interactive: true)
                             }
                             .buttonStyle(.plain)
                         }

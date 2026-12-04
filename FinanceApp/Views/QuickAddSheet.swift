@@ -78,7 +78,7 @@ struct QuickAddSheet: View {
                         Spacer(minLength: 0)
                     }
                     .foregroundStyle(.white).padding(.horizontal, 14).frame(maxWidth: .infinity, minHeight: 56)
-                    .background(RoundedRectangle(cornerRadius: 18, style: .continuous).fill(Palette.forest))
+                    .glassSurface(RoundedRectangle(cornerRadius: 18, style: .continuous), tint: Palette.forest, interactive: true)
                 }
                 .buttonStyle(.plain)
                 PhotosPicker(selection: $photo, matching: .images) {
