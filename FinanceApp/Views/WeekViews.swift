@@ -69,6 +69,8 @@ struct MealPlanView: View {
 
     @State private var weeksAhead = 0
     @State private var editing: MealDraft?
+    @State private var addedCount: Int?
+    @AppStorage("currentMemberID", store: AppGroup.defaults) private var currentMemberID = ""
 
     struct MealDraft: Identifiable {
         let id = UUID()
@@ -97,6 +99,20 @@ struct MealPlanView: View {
                 }
                 .buttonStyle(.borderless)
             }
+            Section {
+                Button {
+                    let all = weekIngredients.joined(separator: ", ")
+                    let added = HouseholdStore.addShopping(all, by: UUID(uuidString: currentMemberID), in: context)
+                    addedCount = added.count
+                } label: {
+                    Label(addedCount == nil ? "Add this week's ingredients to the shopping list" : "Added \(addedCount ?? 0) new item\((addedCount ?? 0) == 1 ? "" : "s") to the list",
+                          systemImage: addedCount == nil ? "cart.badge.plus" : "checkmark.circle.fill")
+                }
+                .disabled(weekIngredients.isEmpty)
+            } footer: {
+                Text(weekIngredients.isEmpty ? "Fill in ingredients on a meal and they can be added here in one go."
+                                             : "\(weekIngredients.count) ingredients from this week's meals. Items already waiting on the list are skipped.")
+            }
             ForEach(0..<7, id: \.self) { offset in
                 let day = Calendar.current.date(byAdding: .day, value: offset, to: weekStart) ?? weekStart
                 Section(day.formatted(.dateTime.weekday(.wide).day())) {
@@ -107,6 +123,18 @@ struct MealPlanView: View {
         }
         .navigationTitle("Meals")
         .sheet(item: $editing) { MealEditor(draft: $0) }
+    }
+
+    /// Every ingredient of this week's meals, each once.
+    private var weekIngredients: [String] {
+        let cal = Calendar.current
+        let end = cal.date(byAdding: .day, value: 7, to: weekStart) ?? weekStart
+        var seen = Set<String>()
+        var out: [String] = []
+        for m in meals where m.dayAt >= weekStart && m.dayAt < end {
+            for i in m.ingredientList where seen.insert(i.lowercased()).inserted { out.append(i) }
+        }
+        return out
     }
 
     private func entry(_ day: Date, _ slot: String) -> MealEntry? {

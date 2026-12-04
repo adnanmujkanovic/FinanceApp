@@ -209,6 +209,10 @@ final class FamilyEvent {
     var kids: String = ""
     /// Who brings them home.
     var pickupMemberID: UUID?
+    /// True on the newest event of a weekly series: the app keeps adding the next weeks after it.
+    var repeatWeekly: Bool = false
+    /// Shared by every event of one weekly series (the first event uses its own id as the key).
+    var seriesID: UUID?
 
     init(id: UUID = UUID(), title: String, startsAt: Date = .now) {
         self.id = id

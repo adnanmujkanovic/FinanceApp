@@ -8,6 +8,7 @@ Last updated 2026-12-04. Branch: `claude/gifted-clarke-jtortk`. Supabase project
 - Edge functions deployed: advise, categorize (tool_choice auto, v12), notify, interpret.
 
 ## Built recently (needs testing in the app)
+- Weekly repeating events (`EventSeries`: next 8 weeks created as normal events with deterministic ids), meal plan "add the week's ingredients to the shopping list", Subscriptions (detects monthly payments, adds them as planned payments), Monthly review (Budget) plus a reminder on the 1st. Migration 0029 applied.
 - Routines (checklists on Today for chosen weekdays; ticks stay on each phone), extra-job what-if screen (Budget), backup now includes income sources/bills/routines plus a monthly 1st-of-month reminder, "Say it" Lock Screen/Action button control. Migration 0028 applied.
 - Payday card on Today (one tap "Received", optional auto-record).
 - Cash wallet: ATM withdrawals are transfers (label `transfer`), not spending; `CashTransfer.sync` runs when the app opens and credits the "Cash wallet" account (income id == expense id).

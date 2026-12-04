@@ -136,11 +136,12 @@ struct RootView: View {
                     quickAdd = QuickAddPrefill(item: "")
                 }
                 if !homeMode { CashTransfer.sync(in: context) }
+                EventSeries.extend(in: context)
                 sync.requestSync()
                 Task { await PushRegistration.sync(auth: auth) }
                 if !homeMode { Notifications.evaluateNudges(in: context) }
                 if !homeMode { Task { await Notifications.rescheduleBillReminders(in: context) } }
-                Task { await Notifications.rescheduleEventReminders(in: context); await Notifications.scheduleBackupReminder() }
+                Task { await Notifications.rescheduleEventReminders(in: context); await Notifications.scheduleBackupReminder(); await Notifications.scheduleReviewReminder() }
                 Task {
                     await Notifications.rescheduleTaskReminders(in: context)
                     await Notifications.rescheduleDocumentReminders(in: context)

@@ -94,6 +94,18 @@ enum Notifications {
         try? await center.add(UNNotificationRequest(identifier: "backup.monthly", content: content, trigger: trigger))
     }
 
+    /// On the 1st at 09:00: the monthly review of the month that just ended is ready.
+    static func scheduleReviewReminder() async {
+        let center = UNUserNotificationCenter.current()
+        center.removePendingNotificationRequests(withIdentifiers: ["review.monthly"])
+        let content = UNMutableNotificationContent()
+        content.title = "Last month in review"
+        content.body = "See what came in, what went out and what to tidy up (Budget → Monthly review)."
+        content.sound = .default
+        let trigger = UNCalendarNotificationTrigger(dateMatching: DateComponents(day: 1, hour: 9), repeats: true)
+        try? await center.add(UNNotificationRequest(identifier: "review.monthly", content: content, trigger: trigger))
+    }
+
     // MARK: Family calendar reminders
 
     /// One reminder an hour before each upcoming family event (all-day events: 19:00 the evening before).

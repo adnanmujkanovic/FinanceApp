@@ -766,3 +766,32 @@ final class RoutineTests: XCTestCase {
         XCTAssertFalse(r.runs(on: date(2026, 12, 3), calendar: cal))  // a Thursday
     }
 }
+
+final class SubscriptionAndReviewTests: XCTestCase {
+    func testDetectsMonthlyPaymentAndSkipsPlannedOnes() {
+        let now = date(2026, 12, 4)
+        var expenses: [Expense] = []
+        for m in [8, 9, 10, 11] { expenses.append(Expense(occurredAt: date(2026, m, 12), item: "Netflix", amountFening: 1_200)) }
+        for m in [9, 10, 11] { expenses.append(Expense(occurredAt: date(2026, m, 3), item: "Bakery", amountFening: 500 * m)) }
+        let found = SubscriptionDetector.find(expenses: expenses, planned: [], now: now)
+        XCTAssertEqual(found.map(\.name), ["Netflix"])
+        let planned = PlannedPayment(name: "Netflix", amountFening: 1_200, dayOfMonth: 12)
+        XCTAssertTrue(SubscriptionDetector.find(expenses: expenses, planned: [planned], now: now).isEmpty)
+    }
+
+    func testReviewIgnoresTransfersAndCountsUncategorized() {
+        let month = date(2026, 11, 15)
+        let atm = Expense(occurredAt: date(2026, 11, 2), item: "ATM", amountFening: 10_000, labels: ["transfer"])
+        let a = Expense(occurredAt: date(2026, 11, 5), item: "Bread", amountFening: 300)
+        let r = MonthlyReview.make(month: month, expenses: [atm, a], incomes: [], categories: [], sources: [], planned: [])
+        XCTAssertEqual(r.spentFening, 300)
+        XCTAssertEqual(r.uncategorizedCount, 1)
+    }
+
+    func testSeriesIDIsStable() {
+        let s = UUID()
+        let d = date(2026, 12, 11)
+        XCTAssertEqual(EventSeries.derivedID(series: s, start: d), EventSeries.derivedID(series: s, start: d))
+        XCTAssertNotEqual(EventSeries.derivedID(series: s, start: d), EventSeries.derivedID(series: s, start: date(2026, 12, 18)))
+    }
+}

@@ -441,6 +441,7 @@ struct EventEditor: View {
     @State private var going = Set<UUID>()
     @State private var potID: UUID?
     @State private var note = ""
+    @State private var repeatWeekly = false
 
     private var knownKids: [String] {
         Array(Set(allEvents.flatMap { $0.kidNames })).sorted()
@@ -477,7 +478,8 @@ struct EventEditor: View {
                     if hasEnd {
                         DatePicker("Ends", selection: $ends, in: starts..., displayedComponents: allDay ? .date : [.date, .hourAndMinute])
                     }
-                } footer: { Text("You get a reminder one hour before.") }
+                    Toggle("Repeats every week", isOn: $repeatWeekly)
+                } footer: { Text("You get a reminder one hour before. A weekly event is added to the calendar for the next eight weeks, and it keeps going until you turn this off on the latest one.") }
                 Section("For which child") {
                     ForEach(knownKids, id: \.self) { n in
                         Toggle(n, isOn: Binding(
@@ -544,7 +546,7 @@ struct EventEditor: View {
         title = e.title; kind = EventKind.from(e.kind); icon = e.icon; allDay = e.allDay; starts = e.startsAt
         if let end = e.endsAt { hasEnd = true; ends = end }
         location = e.location; kids = e.kidNames; driver = e.driverMemberID; pickup = e.pickupMemberID; going = Set(e.attendees)
-        potID = e.potID; note = e.note
+        potID = e.potID; note = e.note; repeatWeekly = e.repeatWeekly
     }
 
     private func save() {
@@ -565,10 +567,12 @@ struct EventEditor: View {
         target.attendees = Array(going)
         target.potID = kind == .trip ? potID : nil
         target.note = note
+        target.repeatWeekly = repeatWeekly
         target.updatedAt = .now
         target.needsSync = true
         if event == nil { context.insert(target) }
         try? context.save()
+        EventSeries.extend(in: context)
         Task { await Notifications.rescheduleEventReminders(in: context) }
         Haptics.success()
         dismiss()

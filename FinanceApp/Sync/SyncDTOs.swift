@@ -116,6 +116,8 @@ struct FamilyEventDTO: Codable {
     var potId: UUID?
     var icon: String
     var kids: String
+    var repeatWeekly: Bool
+    var seriesId: UUID?
     var deleted: Bool
     var updatedAt: Date
 }
@@ -491,14 +493,15 @@ extension FamilyEvent {
             id: id, householdId: household, title: title, startsAt: startsAt, endsAt: endsAt, allDay: allDay,
             kind: kind, location: location, driverMemberId: driverMemberID, pickupMemberId: pickupMemberID,
             attendeeIds: attendeeIDs, note: note,
-            potId: potID, icon: icon, kids: kids, deleted: deleted, updatedAt: updatedAt
+            potId: potID, icon: icon, kids: kids, repeatWeekly: repeatWeekly, seriesId: seriesID,
+            deleted: deleted, updatedAt: updatedAt
         )
     }
 
     func apply(_ d: FamilyEventDTO) {
         title = d.title; startsAt = d.startsAt; endsAt = d.endsAt; allDay = d.allDay; kind = d.kind
         location = d.location; driverMemberID = d.driverMemberId; pickupMemberID = d.pickupMemberId; attendeeIDs = d.attendeeIds; note = d.note
-        potID = d.potId; icon = d.icon; kids = d.kids; deleted = d.deleted; updatedAt = d.updatedAt; needsSync = false
+        potID = d.potId; icon = d.icon; kids = d.kids; repeatWeekly = d.repeatWeekly; seriesID = d.seriesId; deleted = d.deleted; updatedAt = d.updatedAt; needsSync = false
     }
 
     convenience init(_ d: FamilyEventDTO) {
