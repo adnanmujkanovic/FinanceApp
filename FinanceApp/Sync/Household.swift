@@ -95,6 +95,7 @@ extension SyncEngine {
         for x in (try? context.fetch(FetchDescriptor<Expectation>())) ?? [] { context.delete(x) }
         for x in (try? context.fetch(FetchDescriptor<PocketEntry>())) ?? [] { context.delete(x) }
         for x in (try? context.fetch(FetchDescriptor<Routine>())) ?? [] { context.delete(x) }
+        for x in (try? context.fetch(FetchDescriptor<FamilyRecord>())) ?? [] { context.delete(x) }
         for x in (try? context.fetch(FetchDescriptor<FamilyDocument>())) ?? [] { context.delete(x) }
         try? context.save()
         // The old cursors point at a different household's rows; start the pull from scratch.

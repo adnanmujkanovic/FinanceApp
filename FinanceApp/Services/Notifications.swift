@@ -106,6 +106,32 @@ enum Notifications {
         try? await center.add(UNNotificationRequest(identifier: "review.monthly", content: content, trigger: trigger))
     }
 
+    // MARK: Records (birthdays, health, car, school)
+
+    /// 14 days and 1 day before each open record is due (birthdays also on the day), at 09:00. The next 40 only.
+    static func rescheduleRecordReminders(in context: ModelContext, now: Date = .now) async {
+        await clearPending(prefix: "record.")
+        let cal = Calendar.current
+        let all = (try? context.fetch(FetchDescriptor<FamilyRecord>(predicate: #Predicate { !$0.deleted && !$0.done }))) ?? []
+        var requests: [(id: String, fire: Date, title: String, body: String)] = []
+        for r in all where r.kind != "pack" {
+            guard let due = r.nextDue(now: now, calendar: cal) else { continue }
+            let who = r.person.isEmpty ? "" : " (\(r.person))"
+            var offsets = [14, 1]
+            if r.kind == "birthday" { offsets.append(0) }
+            for days in offsets {
+                guard let day = cal.date(byAdding: .day, value: -days, to: due),
+                      let fire = cal.date(bySettingHour: 9, minute: 0, second: 0, of: day), fire > now else { continue }
+                let when = days == 0 ? "today" : (days == 1 ? "tomorrow" : "in \(days) days")
+                requests.append(("record.\(r.id.uuidString).\(days)", fire, "\(r.title)\(who) \(when)",
+                                 r.note.isEmpty ? "Due \(due.formatted(date: .abbreviated, time: .omitted))." : r.note))
+            }
+        }
+        for q in requests.sorted(by: { $0.fire < $1.fire }).prefix(40) {
+            await schedule(id: q.id, at: q.fire, title: q.title, body: q.body)
+        }
+    }
+
     // MARK: Family calendar reminders
 
     /// One reminder an hour before each upcoming family event (all-day events: 19:00 the evening before).

@@ -120,6 +120,7 @@ final class SyncEngine {
         try await pushTable("shared_costs", SharedCost.self, context, token) { $0.dto(household) }
         try await pushTable("properties", Property.self, context, token) { $0.dto(household) }
         try await pushTable("pocket_entries", PocketEntry.self, context, token) { $0.dto(household) }
+        try await pushTable("family_records", FamilyRecord.self, context, token) { $0.dto(household) }
         try await pushTable("routines", Routine.self, context, token) { $0.dto(household) }
         try await pushTable("expectations", Expectation.self, context, token) { $0.dto(household) }
         try await pushTable("meal_entries", MealEntry.self, context, token) { $0.dto(household) }
@@ -212,6 +213,9 @@ final class SyncEngine {
         try await pullTable("pocket_entries", PocketEntryDTO.self, context, token, household,
                             key: { $0.id }, existing: PocketEntry.self,
                             make: { PocketEntry($0) }, update: { $0.apply($1) }, stamp: { $0.updatedAt })
+        try await pullTable("family_records", FamilyRecordDTO.self, context, token, household,
+                            key: { $0.id }, existing: FamilyRecord.self,
+                            make: { FamilyRecord($0) }, update: { $0.apply($1) }, stamp: { $0.updatedAt })
         try await pullTable("routines", RoutineDTO.self, context, token, household,
                             key: { $0.id }, existing: Routine.self,
                             make: { Routine($0) }, update: { $0.apply($1) }, stamp: { $0.updatedAt })

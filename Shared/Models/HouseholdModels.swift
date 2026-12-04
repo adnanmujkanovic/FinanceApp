@@ -265,3 +265,46 @@ final class Routine {
         weekdayNumbers.contains(calendar.component(.weekday, from: date))
     }
 }
+
+/// A dated family record: a birthday with a gift budget, a health check, a car deadline, a school note,
+/// or an item on a trip's packing list. `kind` says which.
+@Model
+final class FamilyRecord {
+    @Attribute(.unique) var id: UUID
+    var kind: String            // birthday | health | car | school | pack
+    var title: String
+    var person: String          // who it is for (for "pack": the trip event id)
+    var dueAt: Date?
+    var amountFening: Int       // gift budget or cost
+    var note: String            // gift ideas, details
+    var repeatYearly: Bool
+    var done: Bool
+    var deleted: Bool
+    var updatedAt: Date
+    var needsSync: Bool
+
+    init(id: UUID = UUID(), kind: String, title: String, person: String = "", dueAt: Date? = nil) {
+        self.id = id
+        self.kind = kind
+        self.title = title
+        self.person = person
+        self.dueAt = dueAt
+        self.amountFening = 0
+        self.note = ""
+        self.repeatYearly = false
+        self.done = false
+        self.deleted = false
+        self.updatedAt = .now
+        self.needsSync = true
+    }
+
+    /// The next time this is due: a yearly record rolls forward to the coming date.
+    func nextDue(now: Date = .now, calendar: Calendar = .current) -> Date? {
+        guard let d = dueAt else { return nil }
+        guard repeatYearly else { return d }
+        var next = d
+        let today = calendar.startOfDay(for: now)
+        while next < today, let y = calendar.date(byAdding: .year, value: 1, to: next) { next = y }
+        return next
+    }
+}

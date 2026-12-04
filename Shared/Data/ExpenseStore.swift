@@ -48,7 +48,7 @@ enum Persistence {
     static let schema = Schema([
         Expense.self, ExpenseCategory.self, Account.self, Member.self,
         Pot.self, CategoryMemory.self, KeywordRule.self, PlannedPayment.self, Income.self, IncomeSource.self, Loan.self, BillInboxItem.self, FamilyEvent.self,
-        ShoppingItem.self, FamilyTask.self, MealEntry.self, FamilyDocument.self, SharedCost.self, Property.self, Expectation.self, PocketEntry.self, Routine.self,
+        ShoppingItem.self, FamilyTask.self, MealEntry.self, FamilyDocument.self, SharedCost.self, Property.self, Expectation.self, PocketEntry.self, Routine.self, FamilyRecord.self,
     ])
 
     /// Opens the store, trying the shared App Group location first (so the widgets can read it), then the app's own

@@ -270,3 +270,49 @@ extension Routine {
 
 extension Routine: SyncFlagged {}
 extension RoutineDTO: Identifiable {}
+
+struct FamilyRecordDTO: Codable {
+    var id: UUID
+    var householdId: UUID
+    var kind: String
+    var title: String
+    var person: String
+    var dueAt: Date?
+    var amountFening: Int
+    var note: String
+    var repeatYearly: Bool
+    var done: Bool
+    var deleted: Bool
+    var updatedAt: Date
+
+    enum CodingKeys: String, CodingKey {
+        case id, householdId, kind, title, person, dueAt, amountFening, note, repeatYearly, done, deleted, updatedAt
+    }
+
+    // A cleared date must reach the server as null.
+    func encode(to encoder: Encoder) throws {
+        var c = encoder.container(keyedBy: CodingKeys.self)
+        try c.encode(id, forKey: .id); try c.encode(householdId, forKey: .householdId)
+        try c.encode(kind, forKey: .kind); try c.encode(title, forKey: .title); try c.encode(person, forKey: .person)
+        try c.encode(dueAt, forKey: .dueAt); try c.encode(amountFening, forKey: .amountFening)
+        try c.encode(note, forKey: .note); try c.encode(repeatYearly, forKey: .repeatYearly)
+        try c.encode(done, forKey: .done); try c.encode(deleted, forKey: .deleted); try c.encode(updatedAt, forKey: .updatedAt)
+    }
+}
+
+extension FamilyRecord {
+    func dto(_ household: UUID) -> FamilyRecordDTO {
+        FamilyRecordDTO(id: id, householdId: household, kind: kind, title: title, person: person, dueAt: dueAt,
+                        amountFening: amountFening, note: note, repeatYearly: repeatYearly, done: done,
+                        deleted: deleted, updatedAt: updatedAt)
+    }
+    func apply(_ d: FamilyRecordDTO) {
+        kind = d.kind; title = d.title; person = d.person; dueAt = d.dueAt; amountFening = d.amountFening
+        note = d.note; repeatYearly = d.repeatYearly; done = d.done; deleted = d.deleted
+        updatedAt = d.updatedAt; needsSync = false
+    }
+    convenience init(_ d: FamilyRecordDTO) { self.init(id: d.id, kind: d.kind, title: d.title); apply(d) }
+}
+
+extension FamilyRecord: SyncFlagged {}
+extension FamilyRecordDTO: Identifiable {}
