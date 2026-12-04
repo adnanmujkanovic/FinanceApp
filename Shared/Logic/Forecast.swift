@@ -3,6 +3,8 @@ import Foundation
 /// What is left each month after the costs that happen no matter what.
 struct FixedCosts: Equatable {
     var incomeFening = 0
+    /// Income marked "savings only" (such as rent): kept, not counted as money to spend.
+    var savingsFening = 0
     var billsFening = 0
     var loanFening = 0
     var availableFening: Int { incomeFening - billsFening - loanFening }
@@ -10,7 +12,8 @@ struct FixedCosts: Equatable {
     /// Yearly bills count 1/12. Loans the employer takes from salary are already out of the income.
     static func make(sources: [IncomeSource], bills: [PlannedPayment], loans: [Loan]) -> FixedCosts {
         FixedCosts(
-            incomeFening: sources.filter(\.active).reduce(0) { $0 + $1.amountFening },
+            incomeFening: sources.filter { $0.active && !$0.savingsOnly }.reduce(0) { $0 + $1.amountFening },
+            savingsFening: sources.filter { $0.active && $0.savingsOnly }.reduce(0) { $0 + $1.amountFening },
             billsFening: bills.filter(\.active).reduce(0) { $0 + PlannedMath.monthlyEquivalent($1) },
             loanFening: loans.filter { $0.active && !$0.paidFromSalary && $0.balanceFening > 0 }.reduce(0) { $0 + $1.monthlyPaymentFening }
         )

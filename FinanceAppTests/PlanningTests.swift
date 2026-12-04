@@ -725,3 +725,14 @@ final class PocketMoneyTests: XCTestCase {
         XCTAssertEqual(HouseholdStore.nextInRotation(t), "Mila")
     }
 }
+
+final class SavingsOnlyTests: XCTestCase {
+    func testSavingsOnlyIncomeIsNotFreeToSpend() {
+        let salary = IncomeSource(name: "Salary", amountFening: 400_000)
+        let rent = IncomeSource(name: "Rent", amountFening: 110_000)
+        rent.savingsOnly = true
+        let fixed = FixedCosts.make(sources: [salary, rent], bills: [], loans: [])
+        XCTAssertEqual(fixed.availableFening, 400_000)
+        XCTAssertEqual(fixed.savingsFening, 110_000)
+    }
+}

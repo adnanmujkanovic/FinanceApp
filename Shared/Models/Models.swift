@@ -354,6 +354,8 @@ final class IncomeSource {
     var active: Bool
     var updatedAt: Date
     var needsSync: Bool
+    /// True for money that is meant to be saved (for example rent): left out of "free to spend".
+    var savingsOnly: Bool = false
 
     init(
         id: UUID = UUID(),

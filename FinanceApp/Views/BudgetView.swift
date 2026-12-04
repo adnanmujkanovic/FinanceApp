@@ -129,6 +129,10 @@ struct BudgetView: View {
         let gap = available - total
         return Section {
             LabeledContent("Regular income", value: Money.format(fening: income))
+            if fixed.savingsFening > 0 {
+                LabeledContent("Set aside for saving (not counted)", value: Money.format(fening: fixed.savingsFening))
+                    .foregroundStyle(.secondary)
+            }
             LabeledContent("Planned payments (yearly ones divided by 12)", value: "-" + Money.format(fening: billsPerMonth))
             if loanPayments > 0 { LabeledContent("Loan payments", value: "-" + Money.format(fening: loanPayments)) }
             LabeledContent("Left for spending") {

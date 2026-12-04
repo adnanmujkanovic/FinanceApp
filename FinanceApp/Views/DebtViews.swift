@@ -23,7 +23,7 @@ struct IncomeSourcesSection: View {
                 HStack {
                     VStack(alignment: .leading, spacing: 2) {
                         Text(s.name)
-                        Text("Day \(s.dayOfMonth) · \(Money.format(fening: s.amountFening))")
+                        Text("Day \(s.dayOfMonth) · \(Money.format(fening: s.amountFening))" + (s.savingsOnly ? " · savings" : ""))
                             .font(.caption).foregroundStyle(.secondary)
                     }
                     Spacer()
@@ -71,6 +71,7 @@ struct IncomeSourceEditor: View {
     @State private var day = 1
     @State private var accountID: UUID?
     @State private var memberID: UUID?
+    @State private var savingsOnly = false
 
     var body: some View {
         NavigationStack {
@@ -86,6 +87,11 @@ struct IncomeSourceEditor: View {
                     Text("Unassigned").tag(UUID?.none)
                     ForEach(members) { Text($0.name).tag(UUID?.some($0.id)) }
                 }
+                Section {
+                    Toggle("Savings only", isOn: $savingsOnly)
+                } footer: {
+                    Text("For money you want to keep, like rent. It still counts as money we have, but not as money to spend: it is left out of \"free to spend\".")
+                }
             }
             .navigationTitle(source == nil ? "New expected income" : "Edit expected income")
             .navigationBarTitleDisplayMode(.inline)
@@ -98,7 +104,7 @@ struct IncomeSourceEditor: View {
             .onAppear {
                 if let s = source {
                     name = s.name; amount = s.amountFening; day = s.dayOfMonth
-                    accountID = s.accountID; memberID = s.memberID
+                    accountID = s.accountID; memberID = s.memberID; savingsOnly = s.savingsOnly
                 }
             }
         }
@@ -108,11 +114,13 @@ struct IncomeSourceEditor: View {
         let n = name.trimmingCharacters(in: .whitespaces)
         if let s = source {
             s.name = n; s.amountFening = amount; s.dayOfMonth = day
-            s.accountID = accountID; s.memberID = memberID; s.active = true
+            s.accountID = accountID; s.memberID = memberID; s.active = true; s.savingsOnly = savingsOnly
             s.updatedAt = .now; s.needsSync = true
         } else {
-            context.insert(IncomeSource(name: n, amountFening: amount, dayOfMonth: day,
-                                        accountID: accountID, memberID: memberID))
+            let created = IncomeSource(name: n, amountFening: amount, dayOfMonth: day,
+                                       accountID: accountID, memberID: memberID)
+            created.savingsOnly = savingsOnly
+            context.insert(created)
         }
         try? context.save()
         dismiss()

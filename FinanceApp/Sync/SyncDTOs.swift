@@ -354,9 +354,10 @@ struct IncomeSourceDTO: Codable {
     var memberId: UUID?
     var active: Bool
     var updatedAt: Date
+    var savingsOnly: Bool
 
     enum CodingKeys: String, CodingKey {
-        case id, householdId, name, amountFening, dayOfMonth, accountId, memberId, active, updatedAt
+        case id, householdId, name, amountFening, dayOfMonth, accountId, memberId, active, updatedAt, savingsOnly
     }
 
     func encode(to encoder: Encoder) throws {
@@ -366,6 +367,7 @@ struct IncomeSourceDTO: Codable {
         try c.encode(dayOfMonth, forKey: .dayOfMonth)
         try c.encode(accountId, forKey: .accountId); try c.encode(memberId, forKey: .memberId)
         try c.encode(active, forKey: .active); try c.encode(updatedAt, forKey: .updatedAt)
+        try c.encode(savingsOnly, forKey: .savingsOnly)
     }
 }
 
@@ -404,12 +406,13 @@ struct LoanDTO: Codable {
 extension IncomeSource {
     func dto(_ household: UUID) -> IncomeSourceDTO {
         IncomeSourceDTO(id: id, householdId: household, name: name, amountFening: amountFening, dayOfMonth: dayOfMonth,
-                        accountId: accountID, memberId: memberID, active: active, updatedAt: updatedAt)
+                        accountId: accountID, memberId: memberID, active: active, updatedAt: updatedAt, savingsOnly: savingsOnly)
     }
 
     func apply(_ d: IncomeSourceDTO) {
         name = d.name; amountFening = d.amountFening; dayOfMonth = d.dayOfMonth
-        accountID = d.accountId; memberID = d.memberId; active = d.active; updatedAt = d.updatedAt; needsSync = false
+        accountID = d.accountId; memberID = d.memberId; active = d.active; savingsOnly = d.savingsOnly
+        updatedAt = d.updatedAt; needsSync = false
     }
 
     convenience init(_ d: IncomeSourceDTO) {
