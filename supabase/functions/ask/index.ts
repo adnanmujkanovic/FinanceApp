@@ -77,19 +77,20 @@ Deno.serve(async (req) => {
     `(accounts, budgets, income, loans, goals) and the itemised spending list of the last 35 days (transfers excluded). ` +
     `Be direct, friendly and concrete: name the items, amounts and days. When asked where they went wrong or overspent, ` +
     `point to specific purchases or patterns (repeat small buys, eating out, a category over budget, daily allowance exceeded), ` +
-    `say what a better choice would have been, and keep it kind and short (under 150 words, no tables). ` +
+    `say what a better choice would have been, and keep it kind and short: at most 120 words, finish every sentence, plain text only (no markdown, no asterisks, no tables), at most 4 short lines. ` +
     `If the data cannot answer the question, say what is missing. Never invent numbers. You are not a licensed adviser.\n\n` +
     `Snapshot:\n${JSON.stringify(snapshot)}\n\nSpending, newest first:\n${JSON.stringify(spending)}`;
 
   const res = await fetch("https://api.anthropic.com/v1/messages", {
     method: "POST",
     headers: { "x-api-key": key, "anthropic-version": "2023-06-01", "content-type": "application/json" },
-    body: JSON.stringify({ model: MODEL, max_tokens: 700, system, messages: [...history, { role: "user", content: question }] }),
+    body: JSON.stringify({ model: MODEL, max_tokens: 1600, system, messages: [...history, { role: "user", content: question }] }),
   });
   if (!res.ok) return json({ error: `anthropic ${res.status}: ${(await res.text()).slice(0, 300)}` }, 502);
   const body = await res.json();
   const answer = (body.content ?? []).filter((b: { type: string }) => b.type === "text")
     .map((b: { text: string }) => b.text).join("\n").trim();
   if (!answer) return json({ error: "no answer returned" }, 502);
-  return json({ answer });
+  const clean = body.stop_reason === "max_tokens" ? answer.replace(/[^.!?\n]*$/, "").trim() || answer : answer;
+  return json({ answer: clean.replace(/\*\*/g, "") });
 });
