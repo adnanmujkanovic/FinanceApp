@@ -24,11 +24,15 @@ struct FinanceAppApp: App {
         _backfill = State(initialValue: BackfillService(auth: a))
         _investments = State(initialValue: InvestmentsService(auth: a))
         _advisor = State(initialValue: AdvisorService(auth: a))
+        // The sand background behind every list, so screens not yet restyled still match.
+        UICollectionView.appearance().backgroundColor = UIColor(Palette.sand)
+        UITableView.appearance().backgroundColor = UIColor(Palette.sand)
     }
 
     var body: some Scene {
         WindowGroup {
             RootView()
+                .tint(Palette.forest)
                 .environment(auth)
                 .environment(sync)
                 .environment(backfill)

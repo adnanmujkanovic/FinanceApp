@@ -133,7 +133,8 @@ struct SettingsView: View {
                         .font(.footnote)
                 }
             }
-            .navigationTitle("Settings")
+            .navigationTitle("Me")
+            .sandBackground()
             .readableWidth(720)
             .confirmationDialog("Use this device as the home display?", isPresented: $confirmHome, titleVisibility: .visible) {
                 Button("Switch to home display", role: .destructive) {
