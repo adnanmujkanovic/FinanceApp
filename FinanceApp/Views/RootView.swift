@@ -46,9 +46,9 @@ struct FloatingAddButton: ViewModifier {
     @Environment(\.openQuickAdd) private var openQuickAdd
     @Environment(\.horizontalSizeClass) private var sizeClass
 
-    /// On phones the centre "+" in the tab bar adds; the floating button is only for the wide layout.
+    /// iOS 26 phones add from the tab bar accessory; the floating button is for wide screens and older iOS.
     func body(content: Content) -> some View {
-        if sizeClass != .regular { content } else { floating(content) }
+        if sizeClass == .regular || !GlassTab.isAvailable { floating(content) } else { content }
     }
 
     private func floating(_ content: Content) -> some View {
@@ -181,22 +181,16 @@ struct RootView: View {
                 }
             }
         } else {
-            // All tabs stay alive, so each keeps its place when you switch.
-            // The bar is part of the layout (not an overlay), so no screen ever scrolls underneath it.
-            VStack(spacing: 0) {
-                ZStack {
-                    ForEach(visibleTabs) { t in
-                        screen(t)
-                            .opacity(tab == t ? 1 : 0)
-                            .animation(.easeOut(duration: 0.15), value: tab)
-                            .allowsHitTesting(tab == t)
-                            .accessibilityHidden(tab != t)
-                    }
+            // The system tab bar: real Liquid Glass on iOS 26, content scrolls under it and every
+            // pushed screen gets the right bottom space without any layout guesses.
+            TabView(selection: $tab) {
+                ForEach(visibleTabs) { t in
+                    screen(t)
+                        .tabItem { Label(t.title, systemImage: t.icon) }
+                        .tag(t)
                 }
-                .frame(maxWidth: .infinity, maxHeight: .infinity)
-                PhoneTabBar(tabs: visibleTabs, selection: $tab) { quickAdd = $0 }
-                    .zIndex(1)
             }
+            .modifier(GlassTabExtras { quickAdd = $0 })
         }
     }
 
@@ -226,65 +220,58 @@ struct RootView: View {
     }
 }
 
-// MARK: - Phone tab bar
+// MARK: - Glass tab extras
 
-/// Today, Family, a centre "+", Money, Me. Tap "+" to add; press and hold to say it.
-struct PhoneTabBar: View {
-    let tabs: [AppTab]
-    @Binding var selection: AppTab
-    let openAdd: (QuickAddPrefill) -> Void
+/// iOS 26: the tab bar shrinks while you scroll and an "Add" accessory floats above it.
+/// Before iOS 26 the floating add button (see FloatingAddButton) is used instead.
+enum GlassTab {
+    static var isAvailable: Bool {
+        #if compiler(>=6.2)
+        if #available(iOS 26, *) { return true }
+        #endif
+        return false
+    }
+}
+
+struct GlassTabExtras: ViewModifier {
+    let open: (QuickAddPrefill) -> Void
+
+    func body(content: Content) -> some View {
+        #if compiler(>=6.2)
+        if #available(iOS 26, *) {
+            content
+                .tabBarMinimizeBehavior(.onScrollDown)
+                .tabViewBottomAccessory { AddAccessory(open: open) }
+        } else {
+            content
+        }
+        #else
+        content
+        #endif
+    }
+}
+
+/// Tap to add an expense; the mic starts "Say it".
+struct AddAccessory: View {
+    let open: (QuickAddPrefill) -> Void
 
     var body: some View {
-        let half = (tabs.count + 1) / 2
-        HStack(alignment: .top, spacing: 0) {
-            ForEach(tabs.prefix(half)) { tabButton($0) }
-            addButton
-            ForEach(tabs.dropFirst(half)) { tabButton($0) }
-        }
-        .padding(.vertical, 6).padding(.horizontal, 6)
-        .glassSurface(Capsule())
-        .shadow(color: .black.opacity(0.10), radius: 14, y: 6)
-        .padding(.horizontal, 16).padding(.bottom, 4)
-    }
-
-    private func tabButton(_ t: AppTab) -> some View {
-        let on = selection == t
-        return Button {
-            Haptics.tap()
-            selection = t
-        } label: {
-            VStack(spacing: 3) {
-                Image(systemName: on ? t.icon + ".fill" : t.icon).font(.title3)
-                Text(t.title).font(.caption2.weight(on ? .heavy : .semibold))
+        HStack(spacing: 4) {
+            Button { Haptics.tap(); open(QuickAddPrefill(item: "")) } label: {
+                Label("Add expense", systemImage: "plus")
+                    .font(.subheadline.weight(.bold))
+                    .foregroundStyle(Palette.terracotta)
+                    .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
+                    .padding(.leading, 12)
             }
-            .foregroundStyle(on ? Palette.forest : Palette.muted)
-            .frame(maxWidth: .infinity, minHeight: 48)
-            .background { if on { Capsule().fill(Palette.forest.opacity(0.14)) } }
+            .buttonStyle(.plain)
+            .accessibilityHint("Opens the add screen")
+            Button { Haptics.tap(); open(QuickAddPrefill(item: "", sayIt: true)) } label: {
+                Image(systemName: "mic.fill").foregroundStyle(Palette.forest).frame(width: 44, height: 44)
+            }
+            .buttonStyle(.plain)
+            .accessibilityLabel("Say it: add by voice")
         }
-        .buttonStyle(.plain)
-        .accessibilityAddTraits(on ? .isSelected : [])
-    }
-
-    /// Tap adds an expense; press and hold for voice or a receipt photo.
-    private var addButton: some View {
-        Menu {
-            Button { openAdd(QuickAddPrefill(item: "", sayIt: true)) } label: { Label("Say it", systemImage: "mic.fill") }
-            Button { openAdd(QuickAddPrefill(item: "")) } label: { Label("Type it", systemImage: "keyboard") }
-        } label: {
-            Image(systemName: "plus")
-                .font(.title.weight(.bold))
-                .foregroundStyle(.white)
-                .frame(width: 54, height: 54)
-                .glassSurface(Circle(), tint: Palette.terracotta, interactive: true)
-                .shadow(color: Palette.terracotta.opacity(0.35), radius: 8, y: 4)
-                .frame(maxWidth: .infinity, minHeight: 48)
-        } primaryAction: {
-            Haptics.tap()
-            openAdd(QuickAddPrefill(item: ""))
-        }
-        .accessibilityLabel("Add expense")
-        .accessibilityHint("Press and hold for voice entry")
-        .sensoryFeedback(.selection, trigger: selection)
     }
 }
 

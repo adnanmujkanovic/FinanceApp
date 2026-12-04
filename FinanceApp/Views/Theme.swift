@@ -17,7 +17,7 @@ struct CardModifier: ViewModifier {
         content
             .padding(16)
             .frame(maxWidth: .infinity, alignment: .leading)
-            .background(RoundedRectangle(cornerRadius: 20, style: .continuous).fill(Palette.card))
+            .background(RoundedRectangle(cornerRadius: 26, style: .continuous).fill(Palette.card))
     }
 }
 
@@ -52,7 +52,23 @@ enum Palette {
 extension View {
     /// Sand screen background that also works behind lists.
     func sandBackground() -> some View {
-        scrollContentBackground(.hidden).background(Palette.sand.ignoresSafeArea())
+        scrollContentBackground(.hidden).background(AppBackground())
+    }
+}
+
+/// Sand with two very soft colour washes, so glass has something to refract.
+struct AppBackground: View {
+    var body: some View {
+        ZStack {
+            Palette.sand
+            GeometryReader { geo in
+                RadialGradient(colors: [Palette.forest.opacity(0.22), .clear], center: .center, startRadius: 0, endRadius: 190)
+                    .frame(width: 380, height: 380).position(x: geo.size.width * 0.95, y: geo.size.height * 0.22)
+                RadialGradient(colors: [Palette.terracotta.opacity(0.20), .clear], center: .center, startRadius: 0, endRadius: 190)
+                    .frame(width: 380, height: 380).position(x: geo.size.width * 0.02, y: geo.size.height * 0.72)
+            }
+        }
+        .ignoresSafeArea()
     }
 }
 
@@ -104,7 +120,7 @@ struct TimelineRow<Content: View>: View {
             content
                 .padding(10)
                 .frame(maxWidth: .infinity, alignment: .leading)
-                .background(RoundedRectangle(cornerRadius: 18, style: .continuous).fill(Palette.card))
+                .background(RoundedRectangle(cornerRadius: 22, style: .continuous).fill(Palette.card))
                 .padding(.vertical, 5)
         }
         .accessibilityElement(children: .contain)
