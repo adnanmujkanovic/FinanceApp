@@ -1,0 +1,369 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Finance app design preview</title>
+<style>
+  :root{
+    --bg:#f2f2f7; --card:#fff; --ink:#111; --mute:#8a8a8e; --line:#e5e5ea;
+    --accent:#0a7aff; --needs:#0a7aff; --wants:#ff9500; --savings:#30b350; --red:#ff3b30;
+  }
+  *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+  html,body{width:100%;height:100%;background:#1c1c1e;font-family:Inter,-apple-system,"SF Pro Text",system-ui,sans-serif;color:var(--ink);overflow:hidden}
+  #phone{position:relative;width:390px;height:844px;margin:0 auto;background:var(--bg);overflow:hidden;border-radius:0}
+  .screen{position:absolute;inset:0;opacity:0;pointer-events:none;transition:opacity .35s}
+  .screen.on{opacity:1}
+  .status{position:absolute;top:0;left:0;right:0;height:50px;display:flex;justify-content:space-between;align-items:flex-end;padding:0 30px 6px;font-size:15px;font-weight:600;z-index:50;pointer-events:none}
+  .status.light{color:#fff}
+  .island{position:absolute;top:11px;left:50%;transform:translateX(-50%);width:120px;height:34px;background:#000;border-radius:20px;z-index:60}
+
+  /* lock + home */
+  .wall{position:absolute;inset:0;background:radial-gradient(120% 80% at 20% 10%,#5b7cff 0%,#7a3cff 35%,#1d1146 75%,#0b0820 100%)}
+  .lock-time{position:absolute;top:118px;width:100%;text-align:center;color:#fff}
+  .lock-time .d{font-size:18px;font-weight:600;opacity:.9}
+  .lock-time .t{font-size:92px;font-weight:700;letter-spacing:-2px;line-height:1;margin-top:2px}
+  .lockw{position:absolute;top:300px;left:0;right:0;display:flex;justify-content:center;gap:12px;align-items:center;color:#fff}
+  .lockw .rect{width:170px;height:76px;border-radius:16px;background:rgba(255,255,255,.2);backdrop-filter:blur(14px);padding:10px 14px}
+  .lockw .rect small{font-size:11px;opacity:.85;display:block}
+  .lockw .rect b{font-size:22px;display:block;margin-top:1px}
+  .lockw .rect span{font-size:11px;opacity:.75}
+  .lockw .circ{width:76px;height:76px;border-radius:50%;background:rgba(255,255,255,.2);display:flex;align-items:center;justify-content:center;font-size:40px;font-weight:300}
+  .lockbtns{position:absolute;bottom:60px;left:44px;right:44px;display:flex;justify-content:space-between}
+  .lockbtns div{width:54px;height:54px;border-radius:50%;background:rgba(255,255,255,.2);display:flex;align-items:center;justify-content:center;color:#fff;font-size:22px}
+  .home-w{position:absolute;top:96px;left:16px;right:16px;border-radius:24px;background:rgba(255,255,255,.88);backdrop-filter:blur(20px);padding:14px;height:178px}
+  .hw-head{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:10px}
+  .hw-head b{font-size:19px}
+  .hw-head small{font-size:10.5px;color:#666}
+  .grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+  .btn{border-radius:12px;background:#fff;padding:8px 4px;text-align:center;height:46px;display:flex;flex-direction:column;justify-content:center;transition:transform .12s,background .2s}
+  .btn b{font-size:13px;font-weight:600}
+  .btn small{font-size:10px;color:#777}
+  .btn.new{background:#dcebff;color:#0a5ccc;font-weight:700;font-size:13px}
+  .btn.pressed{transform:scale(.93);background:#e8e8ee}
+  .saved{position:absolute;inset:0;border-radius:24px;background:rgba(255,255,255,.96);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:7px;opacity:0;transition:opacity .2s}
+  .saved.on{opacity:1}
+  .saved .ck{width:38px;height:38px;border-radius:50%;background:var(--savings);color:#fff;display:flex;align-items:center;justify-content:center;font-size:22px}
+  .saved b{font-size:15px}
+  .saved .u{font-size:12px;background:#ececf0;border-radius:99px;padding:5px 12px}
+  .icons{position:absolute;top:300px;left:24px;right:24px;display:grid;grid-template-columns:repeat(4,1fr);gap:22px 0}
+  .icons i{width:62px;height:62px;border-radius:15px;background:rgba(255,255,255,.18);display:block;margin:auto}
+  .dock{position:absolute;bottom:22px;left:16px;right:16px;height:88px;border-radius:30px;background:rgba(255,255,255,.2);backdrop-filter:blur(20px)}
+
+  /* app */
+  .nav{position:absolute;top:50px;left:0;right:0;padding:6px 20px 0}
+  .large{font-size:32px;font-weight:700;letter-spacing:-.5px;margin:6px 0 10px}
+  .content{position:absolute;top:50px;left:0;right:0;bottom:84px;overflow:hidden;padding:0 16px}
+  .scroll{transition:transform 1.6s ease-in-out}
+  .card{background:var(--card);border-radius:18px;padding:16px;margin-bottom:12px}
+  .lab{font-size:13px;color:var(--mute)}
+  .big{font-size:42px;font-weight:700;letter-spacing:-1px;margin:2px 0 8px}
+  .bar{height:8px;border-radius:99px;background:#e6e6ec;overflow:hidden}
+  .bar i{display:block;height:100%;border-radius:99px;background:var(--accent);transition:width .6s}
+  .bar i.warn{background:var(--wants)} .bar i.over{background:var(--red)}
+  .sub{font-size:12.5px;color:var(--mute);margin-top:8px}
+  .sec{font-size:13px;color:var(--mute);margin:14px 4px 6px;text-transform:none}
+  .row{display:flex;gap:12px;align-items:flex-start;padding:11px 0;border-bottom:1px solid var(--line)}
+  .row:last-child{border-bottom:0}
+  .ic{width:34px;height:34px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:15px;flex:none}
+  .row .m{flex:1;min-width:0}
+  .row .m b{font-weight:500;font-size:16px;display:block}
+  .chip{display:inline-block;font-size:11.5px;padding:3px 9px;border-radius:99px;margin:4px 6px 0 0}
+  .row .amt{font-weight:600;font-size:16px;font-variant-numeric:tabular-nums}
+  .acc{font-size:11.5px;color:var(--mute)}
+  .newrow{animation:pop .5s}
+  @keyframes pop{from{opacity:0;transform:translateY(-10px) scale(.98)}to{opacity:1;transform:none}}
+  .tabbar{position:absolute;left:0;right:0;bottom:0;height:84px;background:rgba(249,249,251,.94);backdrop-filter:blur(20px);border-top:1px solid var(--line);display:flex;padding-top:8px}
+  .tab{flex:1;text-align:center;font-size:10.5px;color:var(--mute)}
+  .tab .g{font-size:22px;display:block;height:28px;filter:grayscale(1);opacity:.7}
+  .tab.on{color:var(--accent)} .tab.on .g{filter:none;opacity:1}
+  .fab{position:absolute;right:18px;bottom:100px;width:58px;height:58px;border-radius:50%;background:var(--accent);color:#fff;font-size:34px;font-weight:300;display:flex;align-items:center;justify-content:center;box-shadow:0 6px 16px rgba(10,122,255,.4);z-index:20;transition:transform .12s}
+  .fab.pressed{transform:scale(.9)}
+
+  .seg{display:flex;justify-content:space-between;align-items:center;margin:4px 4px 12px}
+  .seg b{font-size:19px}
+  .catrow{margin:12px 0}
+  .catrow .top{display:flex;justify-content:space-between;font-size:14.5px;margin-bottom:5px}
+  .catrow .top span:last-child{color:var(--mute);font-variant-numeric:tabular-nums}
+  .gh{display:flex;justify-content:space-between;font-weight:600;margin-bottom:2px}
+  .gh span:last-child{font-weight:400;color:var(--mute);font-size:13.5px}
+  .chart{display:flex;align-items:flex-end;gap:3px;height:92px;margin-top:10px}
+  .chart i{flex:1;background:var(--accent);border-radius:3px 3px 0 0;opacity:.85}
+  .accrow{display:flex;justify-content:space-between;font-size:15px;margin:9px 0 3px}
+  .field{display:flex;justify-content:space-between;align-items:center;padding:11px 0;border-bottom:1px solid var(--line);font-size:15.5px}
+  .field:last-child{border-bottom:0}
+  .field em{font-style:normal;color:var(--mute)}
+  .btn2{font-size:13px;background:#e8f1ff;color:var(--accent);padding:5px 12px;border-radius:99px;font-weight:600}
+
+  /* quick add sheet */
+  .sheet{position:absolute;left:0;right:0;bottom:0;top:60px;background:#fff;border-radius:22px 22px 0 0;box-shadow:0 -10px 40px rgba(0,0,0,.25);transform:translateY(110%);transition:transform .45s cubic-bezier(.2,.9,.25,1);z-index:30}
+  .sheet.on{transform:none}
+  .dim{position:absolute;inset:0;background:rgba(0,0,0,.35);opacity:0;pointer-events:none;transition:opacity .4s;z-index:25}
+  .dim.on{opacity:1}
+  .amount{font-size:50px;font-weight:700;text-align:center;margin-top:30px;letter-spacing:-1px}
+  .amount small{font-size:26px;color:var(--mute);font-weight:600}
+  .input{margin:14px 16px 0;border:1px solid var(--line);background:#f7f7fa;border-radius:10px;padding:11px 12px;font-size:16px;min-height:44px;color:#111}
+  .input.ph{color:#b0b0b5}
+  .chips{display:flex;gap:8px;padding:12px 16px 0;overflow:hidden}
+  .chips span{padding:6px 12px;border-radius:99px;background:#efeff4;font-size:14px;white-space:nowrap}
+  .accs{display:flex;gap:8px;padding:12px 16px 0;align-items:center}
+  .accs span{padding:6px 14px;border-radius:99px;background:#efeff4;font-size:14px}
+  .accs span.sel{background:var(--accent);color:#fff}
+  .accs em{margin-left:auto;font-style:normal;color:var(--accent);font-size:14px}
+  .keys{position:absolute;left:16px;right:16px;bottom:96px;display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+  .k{height:56px;border-radius:10px;background:#efeff4;display:flex;align-items:center;justify-content:center;font-size:23px;font-weight:500;transition:transform .1s,background .15s}
+  .k.pressed{background:#d6d6dc;transform:scale(.94)}
+  .save{position:absolute;left:16px;right:16px;bottom:30px;height:54px;border-radius:14px;background:var(--accent);color:#fff;font-weight:600;font-size:17px;display:flex;align-items:center;justify-content:center;transition:transform .12s,opacity .2s}
+  .save.dis{opacity:.4}
+  .save.pressed{transform:scale(.97)}
+
+  /* toast */
+  .toast{position:absolute;top:56px;left:14px;right:14px;background:rgba(250,250,252,.96);backdrop-filter:blur(16px);border-radius:16px;padding:11px 12px;display:flex;align-items:center;gap:10px;box-shadow:0 8px 24px rgba(0,0,0,.18);z-index:70;transform:translateY(-130px);transition:transform .45s cubic-bezier(.2,.9,.25,1)}
+  .toast.on{transform:none}
+  .toast .ck{color:var(--savings);font-size:22px}
+  .toast .t b{display:block;font-size:14px}
+  .toast .t small{font-size:12px;color:var(--mute)}
+  .toast .chip{margin:0 0 0 auto}
+
+  /* finger */
+  #finger{position:absolute;width:38px;height:38px;margin:-19px 0 0 -19px;border-radius:50%;background:rgba(255,255,255,.55);border:2px solid rgba(0,0,0,.25);box-shadow:0 2px 10px rgba(0,0,0,.25);z-index:100;transition:left .6s ease,top .6s ease,transform .12s;left:195px;top:700px;opacity:0}
+  #finger.on{opacity:1}
+  #finger.down{transform:scale(.8);background:rgba(255,255,255,.8)}
+  #cap{position:absolute;left:0;right:0;bottom:104px;text-align:center;z-index:90;pointer-events:none}
+  #cap span{display:inline-block;background:rgba(0,0,0,.72);color:#fff;padding:9px 16px;border-radius:99px;font-size:14px;opacity:0;transition:opacity .3s}
+  #cap span.on{opacity:1}
+  #mock{position:absolute;top:56px;left:0;right:0;text-align:center;z-index:5;font-size:0}
+</style>
+</head>
+<body>
+<div id="phone">
+  <div class="island"></div>
+  <div class="status" id="status"><span id="clock">9:41</span><span>●●●● 5G ▮▮▮</span></div>
+
+  <!-- LOCK -->
+  <div class="screen on" id="lock">
+    <div class="wall"></div>
+    <div class="lock-time"><div class="d">Wednesday, 2 December</div><div class="t">9:41</div></div>
+    <div class="lockw">
+      <div class="rect"><small>Left today</small><b id="lockLeft">38 KM</b><span>of 65 KM</span></div>
+      <div class="circ">+</div>
+    </div>
+    <div class="lockbtns"><div>🔦</div><div style="font-size:0"><svg width="26" height="26" viewBox="0 0 24 24" fill="#fff"><path d="M12 5v14M5 12h14" stroke="#fff" stroke-width="2.4" stroke-linecap="round"/></svg></div></div>
+  </div>
+
+  <!-- HOME -->
+  <div class="screen" id="home">
+    <div class="wall"></div>
+    <div class="home-w" id="hw">
+      <div class="hw-head"><div><small>Left today</small><br><b id="hwLeft">38 KM</b></div><small>December: <span id="hwMonth">1,240</span> of 2,000 KM</small></div>
+      <div class="grid">
+        <div class="btn" id="bCoffee"><b>Coffee</b><small>15 KM</small></div>
+        <div class="btn"><b>Bread</b><small>1,50 KM</small></div>
+        <div class="btn"><b>Groceries</b><small>asks amount</small></div>
+        <div class="btn"><b>Fuel</b><small>asks amount</small></div>
+        <div class="btn"><b>Pharmacy</b><small>asks amount</small></div>
+        <div class="btn new" id="bNew">+ New</div>
+      </div>
+      <div class="saved" id="saved"><div class="ck">✓</div><b>Saved Coffee</b><div class="u">Tap to undo</div></div>
+    </div>
+    <div class="icons"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+    <div class="dock"></div>
+  </div>
+
+  <!-- APP: TODAY -->
+  <div class="screen" id="today">
+    <div class="content"><div class="scroll" id="todayScroll">
+      <div class="large">Today</div>
+      <div class="card">
+        <div class="lab">Left today</div>
+        <div class="big" id="tLeft">23 KM</div>
+        <div class="bar"><i id="tBar" style="width:65%"></i></div>
+        <div class="sub" id="tSpent">42 KM of 65 KM today</div>
+        <div style="height:1px;background:var(--line);margin:12px 0"></div>
+        <div class="sub" style="margin:0">1,255 KM of 2,000 KM this month · 30 days left</div>
+      </div>
+      <div class="sec">Bills due soon</div>
+      <div class="card" style="padding:6px 16px">
+        <div class="row" style="align-items:center">
+          <div class="m"><b>Kindergarten</b><span class="acc">Day 5 · 180 KM</span></div>
+          <span class="btn2">Mark paid</span>
+        </div>
+      </div>
+      <div class="sec">Today</div>
+      <div class="card" style="padding:4px 16px" id="todayList">
+        <div class="row">
+          <div class="ic" style="background:#e6f0ff;color:var(--needs)">🚕</div>
+          <div class="m"><b>Taxi</b><span class="chip" style="background:#e6f0ff;color:var(--needs)">Fuel and transport</span><span class="chip" style="background:#fff0d9;color:#c97700">✓ Check</span><span class="acc">Intesa</span></div>
+          <div class="amt">8 KM</div>
+        </div>
+        <div class="row">
+          <div class="ic" style="background:#fff3e0;color:var(--wants)">☕</div>
+          <div class="m"><b>Coffee</b><span class="chip" style="background:#fff0d9;color:#c97700">Eating out/coffee</span><span class="acc">Cash</span></div>
+          <div class="amt">15 KM</div>
+        </div>
+        <div class="row">
+          <div class="ic" style="background:#e6f0ff;color:var(--needs)">🛒</div>
+          <div class="m"><b>Bread and milk</b><span class="chip" style="background:#e6f0ff;color:var(--needs)">Groceries</span><span class="acc">Cash</span></div>
+          <div class="amt">4,50 KM</div>
+        </div>
+      </div>
+    </div></div>
+  </div>
+
+  <!-- APP: MONTH -->
+  <div class="screen" id="month">
+    <div class="content"><div class="scroll" id="monthScroll">
+      <div class="seg"><span>‹</span><b>December 2026</b><span style="color:#c7c7cc">›</span></div>
+      <div class="card">
+        <div class="lab">Spent</div>
+        <div class="big" style="font-size:36px">1,255 KM</div>
+        <div class="bar"><i style="width:63%"></i></div>
+        <div class="sub" style="display:flex;justify-content:space-between"><span>of 2,000 KM budget</span><span>25 KM left per day</span></div>
+        <div class="sub" style="color:var(--savings)">−6% vs November</div>
+      </div>
+      <div class="card">
+        <div class="lab">Day by day</div>
+        <div class="chart" id="chart"></div>
+      </div>
+      <div class="card">
+        <div class="lab" style="margin-bottom:6px">Accounts</div>
+        <div class="accrow"><span>💶 Cash</span><b>96 KM</b></div>
+        <div class="accrow"><span>💳 Intesa</span><b>412 KM</b></div>
+        <div class="accrow"><span>💳 BBI</span><b style="color:var(--red)">−520 KM</b></div>
+        <div class="bar" style="margin-top:6px"><i class="warn" style="width:35%"></i></div>
+        <div class="sub" style="margin-top:5px">Overdraft 520 KM of 1,500 KM used</div>
+      </div>
+      <div class="card">
+        <div class="gh"><span style="color:var(--needs)">Needs</span><span>900 of 1,300 KM</span></div>
+        <div class="catrow"><div class="top"><span>🛒 Groceries</span><span>380 / 500 KM</span></div><div class="bar"><i style="width:76%;background:var(--needs)"></i></div></div>
+        <div class="catrow"><div class="top"><span>⛽ Fuel and transport</span><span>260 / 300 KM</span></div><div class="bar"><i class="warn" style="width:87%"></i></div></div>
+        <div class="catrow"><div class="top"><span>⚡ Utilities</span><span>140 / 250 KM</span></div><div class="bar"><i style="width:56%;background:var(--needs)"></i></div></div>
+      </div>
+      <div class="card">
+        <div class="gh"><span style="color:var(--wants)">Wants</span><span>355 of 500 KM</span></div>
+        <div class="catrow"><div class="top"><span>☕ Eating out/coffee</span><span>235 / 200 KM</span></div><div class="bar"><i class="over" style="width:100%"></i></div></div>
+        <div class="catrow"><div class="top"><span>🎬 Entertainment</span><span>120 / 300 KM</span></div><div class="bar"><i style="width:40%;background:var(--wants)"></i></div></div>
+      </div>
+    </div></div>
+  </div>
+
+  <!-- APP: BUDGET -->
+  <div class="screen" id="budget">
+    <div class="content"><div class="scroll" id="budgetScroll">
+      <div class="large">Budget</div>
+      <div class="card" style="padding:6px 16px">
+        <div class="field"><span>Monthly budget</span><b>2,000 KM</b></div>
+        <div class="field"><span>● Needs</span><em>1,300 KM · 65%</em></div>
+        <div class="field"><span>● Wants</span><em>500 KM · 25%</em></div>
+        <div class="field"><span>● Savings</span><em>200 KM · 10%</em></div>
+      </div>
+      <div class="sec">Savings pots</div>
+      <div class="card">
+        <div class="row" style="border:0;padding:0 0 4px"><div class="m"><b>🎯 Holiday</b></div><span class="btn2">Fund</span></div>
+        <div class="bar"><i style="width:42%;background:var(--savings)"></i></div>
+        <div class="sub">840 KM of 2,000 KM</div>
+        <div style="height:14px"></div>
+        <div class="row" style="border:0;padding:0 0 4px"><div class="m"><b>🎯 Emergency fund</b></div><span class="btn2">Fund</span></div>
+        <div class="bar"><i style="width:18%;background:var(--savings)"></i></div>
+        <div class="sub">900 KM of 5,000 KM</div>
+      </div>
+      <div class="sec">Planned payments</div>
+      <div class="card" style="padding:4px 16px">
+        <div class="field"><span>Rent<br><em style="font-size:12px">Day 1 · 450 KM</em></span><span class="btn2" style="background:#e5f6ea;color:var(--savings)">✓ Paid</span></div>
+        <div class="field"><span>BH Telecom<br><em style="font-size:12px">Day 10 · 55 KM</em></span><span></span></div>
+        <div class="field"><span>Kindergarten<br><em style="font-size:12px">Day 5 · 180 KM</em></span><span></span></div>
+      </div>
+    </div></div>
+  </div>
+
+  <div class="tabbar" id="tabbar" style="display:none">
+    <div class="tab on" data-t="today"><span class="g">☀️</span>Today</div>
+    <div class="tab" data-t="month"><span class="g">📅</span>Month</div>
+    <div class="tab"><span class="g">☰</span>Entries</div>
+    <div class="tab" data-t="budget"><span class="g">🥧</span>Budget</div>
+    <div class="tab"><span class="g">⚙️</span>Settings</div>
+  </div>
+  <div class="fab" id="fab" style="display:none">+</div>
+
+  <div class="dim" id="dim"></div>
+  <div class="sheet" id="sheet">
+    <div class="amount"><span id="amt">0</span> <small>KM</small></div>
+    <div class="input ph" id="itemInput">Item (optional)</div>
+    <div class="chips"><span>Coffee</span><span>Bread</span><span>Konzum</span><span>Fuel</span><span>Pharmacy</span></div>
+    <div class="accs"><span class="sel" id="accCash">Cash</span><span>BBI</span><span>Intesa</span><em>More</em></div>
+    <div class="keys" id="keys"></div>
+    <div class="save dis" id="save">Save</div>
+  </div>
+
+  <div class="toast" id="toast">
+    <div class="ck">✔</div>
+    <div class="t"><b>Saved 12,50 KM</b><small>Konzum</small></div>
+    <span class="chip" style="background:#e6f0ff;color:var(--needs)">Groceries ⌄</span>
+  </div>
+
+  <div id="cap"><span id="capt"></span></div>
+  <div id="finger"></div>
+</div>
+
+<script>
+const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+// keypad
+['1','2','3','4','5','6','7','8','9',',','0','⌫'].forEach(k=>{const d=document.createElement('div');d.className='k';d.textContent=k;d.dataset.k=k;$('#keys').appendChild(d)});
+// chart
+const days=[12,30,18,0,45,22,60,15,28,0,33,41,20,52,18,25,36,0,48,30,22,44,38,15,62,28,34,42,0,0,0];
+$('#chart').innerHTML=days.map(v=>`<i style="height:${Math.max(3,v*1.4)}px;${v==0?'opacity:.18':''}"></i>`).join('');
+
+function cap(t){const s=$('#capt');if(!t){s.classList.remove('on');return}s.textContent=t;s.classList.add('on')}
+function screen(id){$$('.screen').forEach(s=>s.classList.toggle('on',s.id===id));
+  const app=['today','month','budget'].includes(id);
+  $('#tabbar').style.display=app?'flex':'none';$('#fab').style.display=app?'flex':'none';
+  $('#status').className='status'+(app?'':' light');
+  $$('.tab').forEach(t=>t.classList.toggle('on',t.dataset.t===id));}
+const f=$('#finger');
+async function moveTo(el){const r=el.getBoundingClientRect(),p=$('#phone').getBoundingClientRect(),sc=p.width/390;
+  f.classList.add('on');f.style.left=((r.left-p.left+r.width/2)/sc)+'px';f.style.top=((r.top-p.top+r.height/2)/sc)+'px';await sleep(700)}
+async function tap(el,cls='pressed'){await moveTo(el);f.classList.add('down');if(cls)el.classList.add(cls);await sleep(140);f.classList.remove('down');if(cls)el.classList.remove(cls);await sleep(120)}
+
+async function play(){
+  window.__done=false;
+  screen('lock');cap('Lock screen: left today, and a + that opens quick add');await sleep(3200);
+  f.style.left='195px';f.style.top='780px';f.classList.add('on');await sleep(200);
+  f.style.top='520px';await sleep(700);screen('home');f.classList.remove('on');
+  cap('Home screen widget: one tap logs a repeat item');await sleep(1600);
+  await tap($('#bCoffee'));
+  $('#saved').classList.add('on');cap('Saved. Tap to undo for 3 seconds');await sleep(3000);
+  $('#saved').classList.remove('on');$('#hwLeft').textContent='23 KM';$('#hwMonth').textContent='1,255';await sleep(900);
+  cap('Anything else opens the keypad, ready to type');await tap($('#bNew'));
+  screen('today');await sleep(500);
+  await tap($('#fab'));
+  $('#dim').classList.add('on');$('#sheet').classList.add('on');cap('Quick add: amount first, no category to pick');await sleep(900);
+  let a='';
+  for(const k of ['1','2',',','5']){await tap($(`[data-k="${k}"]`));a+=k;$('#amt').textContent=a;$('#save').classList.remove('dis')}
+  cap('Type the item (optional)');await moveTo($('#itemInput'));
+  $('#itemInput').classList.remove('ph');$('#itemInput').textContent='';
+  for(const ch of 'Konzum'){$('#itemInput').textContent+=ch;await sleep(130)}
+  await sleep(500);
+  await tap($('#save'));
+  $('#sheet').classList.remove('on');$('#dim').classList.remove('on');
+  $('#toast').classList.add('on');f.classList.remove('on');
+  cap('Category fills in by itself (here: Konzum is a known grocery shop)');
+  const list=$('#todayList');const row=document.createElement('div');row.className='row newrow';
+  row.innerHTML='<div class="ic" style="background:#e6f0ff;color:var(--needs)">🛒</div><div class="m"><b>Konzum</b><span class="chip" style="background:#e6f0ff;color:var(--needs)">Groceries</span><span class="acc">Cash</span></div><div class="amt">12,50 KM</div>';
+  list.insertBefore(row,list.children[1]);
+  $('#tLeft').textContent='10,50 KM';$('#tBar').style.width='84%';$('#tBar').classList.add('warn');$('#tSpent').textContent='54,50 KM of 65 KM today';
+  await sleep(3600);$('#toast').classList.remove('on');await sleep(600);
+  cap('Month: spent vs budget, accounts, BBI overdraft');await tap($('[data-t="month"]'),'');
+  screen('month');await sleep(1800);
+  $('#monthScroll').style.transform='translateY(-330px)';await sleep(2600);
+  $('#monthScroll').style.transform='translateY(-560px)';await sleep(2400);
+  cap('Budget: pots, planned payments, category budgets');await tap($('[data-t="budget"]'),'');
+  screen('budget');await sleep(2800);
+  $('#budgetScroll').style.transform='translateY(-120px)';await sleep(2200);
+  cap('');f.classList.remove('on');await sleep(500);
+  window.__done=true;
+}
+window.play=play;
+</script>
+</body>
+</html>

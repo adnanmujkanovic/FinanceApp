@@ -1,0 +1,147 @@
+Current Accounts Summaries
+
+Personal Account (EUR)
+
+Current account details
+Account Number (IBAN),XX00000000000000000001,Opening date,"Feb 14, 2022"
+Nature of account,Current
+
+Deposit value
+Average balance Q1 2026,€10.00,Opening balance,€10.00
+Average balance Q2 2026,€10.00,Closing balance,€57.51
+
+---------
+
+Personal Account (USD)
+
+Current account details
+Account Number (IBAN),XX00000000000000000001,Opening date,"Feb 5, 2024"
+
+Deposit value
+Average balance Q1 2026,€0.00,$0.00,Opening balance,€0.00,$0.00
+Average balance Q2 2026,€0.00,$0.00,Closing balance,€30.40,$33.00
+
+---------
+
+Kids & Teen (EUR)
+
+Current account details
+Account Number,N/A,Opening date,"Nov 5, 2026"
+
+Deposit value
+Average balance Q1 2026,€0.00,Opening balance,€0.00
+Average balance Q2 2026,€0.00,Closing balance,€10.00
+
+---------
+
+---------
+
+Investment Services Summaries
+
+Brokerage account details
+
+Dividends received
+Dividends,€0.03,Tax withheld on dividend,€0.00
+Net dividend income,€0.00
+
+Income from sale
+Gross proceeds,€57.11,Tax withheld on sales,€0.00
+Cost basis,€66.00,Tax withheld on purchase,€0.00
+Fees and other charges,€1.00,Net PnL,-€9.89
+
+Brokerage account details
+Account Number,11111111,Opening date,"Jan 10, 2024"
+Nature of account,Portfolio
+
+
+Opening balance,€10.81,$12.71,Closing balance,€913.39,$991.84
+Maximum balance,€913.39,$991.84
+
+Financial institution information
+
+Robo-Advisor
+
+Dividends received
+Dividends,€0.00,Tax withheld on dividend,€0.00
+
+Income from sale
+Gross proceeds,€150.79,Tax withheld on sales,€0.00
+Cost basis,€148.50,Tax withheld on purchase,€0.00
+Fees and other charges,€0.00,Net PnL,€2.29
+
+Robo account details
+Account Number,11111111,Opening date,"Nov 5, 2026"
+
+
+Opening balance,€0.00,$0.00,Closing balance,€0.00,$0.00
+
+---------
+
+Current Accounts Transaction Statements
+
+Personal Account (EUR)
+
+Transaction statement
+Date,Description,Category,Money in/out,Balance,Tax withheld,Other taxes,Fees
+"Nov 1, 2026",Top-up by *1111,Deposit,€100.00,€110.00,€0.00,€0.00,€1.66
+"Nov 2, 2026",Test Cafe,Merchant,-€5.50,€104.50,€0.00,€0.00,€0.05
+"Nov 3, 2026",To investment account,Others,-€50.00,€54.50,€0.00,€0.00,€0.00
+"Nov 4, 2026",Card Delivery Fee,Merchant,-€6.99,€47.51,€0.00,€0.00,€6.99
+"Nov 5, 2026",Test Store,Refund,€20.00,€67.51,€0.00,€0.00,€0.00
+"Nov 6, 2026",Transfer to SOMEONE ELSE,Others,-€10.00,€57.51,€0.00,€0.00,€0.00
+Total,,,€53.51,,€0.00,€0.00,€8.70
+
+---------
+
+Personal Account (USD)
+
+Transaction statement
+Date,Description,Category,Money in/out,Money in/out,Balance,Balance,Tax withheld,Tax withheld,Other taxes,Other taxes,Fees,Fees
+"Nov 3, 2026",Exchanged to USD,Exchange,€50.00,$55.00,€50.00,$55.00,€0.00,$0.00,€0.00,$0.00,€0.00,$0.00
+"Nov 4, 2026",Test Diner,Merchant,-€20.00,-$22.00,€30.40,$33.00,€0.00,$0.00,€0.00,$0.00,€0.00,$0.00
+Total,,,€30.00,$33.00
+
+---------
+
+Kids & Teen (EUR)
+
+Transaction statement
+Date,Description,Category,Money in/out,Balance,Tax withheld,Other taxes,Fees
+"Nov 7, 2026",Transfer from A PARENT,Others,€10.00,€10.00,€0.00,€0.00,€0.00
+Total,,,€10.00
+
+---------
+
+---------
+
+Investment Services Transaction Statements
+
+Transaction statement (only dividend receipt)
+Date,Description and symbol,ISIN,Country,Gross dividend / income
+
+Units which have been sold
+Date (of Sale),Date (of Purchase),"Description, symbol and ISIN","Description, symbol and ISIN",Country,Age of units,Units sold,Unit price (on Sale date),Unit price (on Purchase date),Value (of Sale),Value (of Purchase),Capital gains,Capital gains,Taxes withheld,Taxes withheld,Other taxes,Other taxes,Fees,Fees
+"Nov 23, 2026","Nov 13, 2026",Test Greece UCITS ETF (Dist) TGRE,FR0000000001,FR,10 days,5.00000000,+€2.89,-€3,+€16.41,-€17,-€0.59,-€0.59,€0,€0,€0,€0,€0,€0
+
+Other brokerage account transactions
+Date,Description and symbol,ISIN,Quantity,Country,Gross value,Gross value,Taxes withheld,Taxes withheld,Other taxes,Other taxes,Fees,Fees,Net value,Net value
+"Nov 23, 2026",NVDA,US0000000001,3.00000000,United States,US$544.47,€499.16,US$0,€0,US$0,€0,US$0,€0,US$544.47,€499.16
+"Nov 13, 2026",TGRE,FR0000000001,5.00000000,France,€17,,€0,,€0,,€0,,€17,
+"Nov 9, 2026",SLS,US0000000002,6.00000000,United States,US$55.42,€49.38,US$0,€0,US$0,€0,US$1.11,€0.98,US$54.31,€48.40
+"Nov 18, 2026",SLS,US0000000002,5.00000000,United States,US$107.86,€98.30,US$0,€0,US$0,€0,US$1.09,€0.99,US$106.77,€97.31
+
+Robo-Advisor
+
+Transaction statement (only dividend receipt)
+Date,Description and symbol,ISIN,Country,Gross dividend / income
+
+Units which have been sold
+Date (of Sale),Date (of Purchase),"Description, symbol and ISIN","Description, symbol and ISIN",Country,Age of units,Units sold,Unit price (on Sale date),Unit price (on Purchase date),Value (of Sale),Value (of Purchase),Capital gains,Capital gains,Taxes withheld,Taxes withheld,Other taxes,Other taxes,Fees,Fees
+"Nov 10, 2026","Nov 6, 2026",Test Emerging ETF (Acc) TEMX,LU0000000009,LU,4 days,0.09000000,+€38.03,-€36.94,+€3.48,-€3.38,€0.10,€0.10,€0,€0,€0,€0,€0,€0
+
+Other brokerage account transactions
+Date,Description and symbol,ISIN,Quantity,Country,Gross value,Taxes withheld,Other taxes,Fees,Net value
+"Nov 6, 2026",TEMX,US0000000009,0.09000000,United States,€3.38,€0,€0,€0,€3.38
+
+---------
+
