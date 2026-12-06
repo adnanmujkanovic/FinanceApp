@@ -37,6 +37,8 @@ struct QuickAddSheet: View {
     @State private var currency = "BAM"
     @State private var rateText = ""
     @State private var photo: PhotosPickerItem?
+    @State private var showCamera = false
+    @State private var showLibrary = false
     @State private var scanning = false
     @State private var scanMessage: String?
 
@@ -66,6 +68,7 @@ struct QuickAddSheet: View {
     }
 
     private var manual: some View {
+        ScrollView {
         VStack(spacing: 12) {
             HStack(spacing: 10) {
                 Button { sayMode = true } label: {
@@ -81,12 +84,17 @@ struct QuickAddSheet: View {
                     .glassSurface(RoundedRectangle(cornerRadius: 18, style: .continuous), tint: Palette.forest, interactive: true)
                 }
                 .buttonStyle(.plain)
-                PhotosPicker(selection: $photo, matching: .images) {
+                Menu {
+                    if UIImagePickerController.isSourceTypeAvailable(.camera) {
+                        Button { showCamera = true } label: { Label("Take a photo", systemImage: "camera") }
+                    }
+                    Button { showLibrary = true } label: { Label("Choose from photos", systemImage: "photo") }
+                } label: {
                     HStack(spacing: 10) {
                         Image(systemName: "doc.text.viewfinder").font(.title3).foregroundStyle(Palette.forest)
                         VStack(alignment: .leading, spacing: 0) {
                             Text(scanning ? "Reading…" : "Receipt").font(.subheadline.weight(.heavy))
-                            Text("Photo").font(.caption2).foregroundStyle(Palette.muted)
+                            Text("Photo of the bill").font(.caption2).foregroundStyle(Palette.muted)
                         }
                         Spacer(minLength: 0)
                     }
@@ -94,9 +102,19 @@ struct QuickAddSheet: View {
                     .background(RoundedRectangle(cornerRadius: 18, style: .continuous).fill(Palette.card))
                 }
                 .disabled(scanning)
+                .accessibilityLabel("Scan a receipt")
+                .photosPicker(isPresented: $showLibrary, selection: $photo, matching: .images)
+                .fullScreenCover(isPresented: $showCamera) {
+                    CameraPicker { image in
+                        if let data = image.jpegData(compressionQuality: 0.8) { Task { await scan(data) } }
+                    }
+                    .ignoresSafeArea()
+                }
             }
             .padding(.horizontal).padding(.top, 16)
-            .onChange(of: photo) { _, new in if let new { Task { await scan(new) } } }
+            .onChange(of: photo) { _, new in
+                if let new { Task { if let d = try? await new.loadTransferable(type: Data.self) { await scan(d) } else { scanMessage = "Could not open that picture." } } }
+            }
 
             // Amount
             Text("\(amount.display) \(currencyLabel)")
@@ -192,11 +210,14 @@ struct QuickAddSheet: View {
             .background(RoundedRectangle(cornerRadius: 14, style: .continuous).fill(Palette.card))
             .padding(.horizontal)
 
-            Spacer(minLength: 0)
-
             Keypad(amount: $amount)
                 .padding(.horizontal)
-
+        }
+        .padding(.bottom, 8)
+        }
+        .scrollBounceBehavior(.basedOnSize)
+        .scrollDismissesKeyboard(.interactively)
+        .safeAreaInset(edge: .bottom, spacing: 0) {
             Button(action: save) {
                 Text(amount.isEmpty ? "Save" : "Save \(amount.display) \(currencyLabel)")
                     .font(.headline)
@@ -206,8 +227,8 @@ struct QuickAddSheet: View {
             .buttonStyle(.borderedProminent)
             .buttonBorderShape(.capsule)
             .disabled(amount.isEmpty)
-            .padding(.horizontal)
-            .padding(.bottom, 8)
+            .padding(.horizontal).padding(.vertical, 8)
+            .background(Palette.sand.opacity(0.92))
         }
         .readableWidth(480)
         .frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -254,12 +275,11 @@ struct QuickAddSheet: View {
     }
 
     /// Reads the picked receipt photo and fills in the shop, the amount and the date. Everything stays editable.
-    private func scan(_ picked: PhotosPickerItem) async {
+    private func scan(_ data: Data) async {
         scanning = true
         scanMessage = nil
         defer { scanning = false; photo = nil }
         do {
-            guard let data = try await picked.loadTransferable(type: Data.self) else { scanMessage = "Could not open that picture."; return }
             let r = try await ReceiptScanner.read(data, auth: auth)
             guard r.readable, let total = r.total, total > 0 else { scanMessage = "I could not read a total on that receipt."; return }
             if let m = r.merchant, !m.isEmpty { item = m }
@@ -308,7 +328,7 @@ private struct Keypad: View {
                         Button { tap(key) } label: {
                             Text(key)
                                 .font(.title2.weight(.medium))
-                                .frame(maxWidth: .infinity, minHeight: 52)
+                                .frame(maxWidth: .infinity, minHeight: 46)
                                 .background(RoundedRectangle(cornerRadius: 10).fill(Color.secondary.opacity(0.12)))
                         }
                         .buttonStyle(.plain)
